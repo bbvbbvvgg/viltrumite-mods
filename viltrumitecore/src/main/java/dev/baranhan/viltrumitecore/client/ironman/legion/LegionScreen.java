@@ -70,7 +70,7 @@ public final class LegionScreen extends net.minecraft.client.gui.screens.Screen 
    private static final int RED = 0xFFFF5040;
    private static final MarkId[] MARKS = MarkId.values();
    private static final LegionOrder[] ORDERS = LegionOrder.values();
-   private final VeronicaView view;
+   private VeronicaView view;
    private final boolean command;
    private final List<MarkId> picked = new ArrayList<>();
    private int order;
@@ -104,6 +104,11 @@ public final class LegionScreen extends net.minecraft.client.gui.screens.Screen 
          this.order = status.order();
          this.priority = status.priority();
       }
+   }
+
+   @Override
+   public void tick() {
+      if (!this.command && !Minecraft.getInstance().isPaused()) this.view = this.view.elapsed(1);
    }
 
    @Override
@@ -198,7 +203,7 @@ public final class LegionScreen extends net.minecraft.client.gui.screens.Screen 
       }
 
       graphics.drawString(this.font, String.valueOf(index + 1), x + 4, y + 4, ok ? DIM : 0xFF3A4A52, false);
-      drawPreview(graphics, mark, x + CARD_W / 2, y + 16, time * 40.0F + index * 25.0F, ok);
+      drawPreview(graphics, mark, x + CARD_W / 2, y + 13, 180.0F + 25.0F * Mth.sin(time * 0.8F + index * 0.2F), ok);
       drawFitted(graphics, Component.translatable("mark.viltrumitecore." + mark.key() + ".name"), x + CARD_W / 2, y + 54, ok ? ACCENT : DIM);
       LegionProfile profile = LegionProfile.of(mark);
       if (profile != null) {
@@ -448,7 +453,7 @@ public final class LegionScreen extends net.minecraft.client.gui.screens.Screen 
       PoseStack pose = graphics.pose();
       pose.pushPose();
       pose.translate(cx, cy, 100.0F);
-      pose.scale(21.0F, 21.0F, 21.0F);
+      pose.scale(26.0F, 26.0F, 26.0F);
       pose.mulPose(Axis.YP.rotationDegrees(yaw));
       // Legion stance: arms a little out and forward, ready to fly.
       this.preview.rightArm.xRot = -0.25F;

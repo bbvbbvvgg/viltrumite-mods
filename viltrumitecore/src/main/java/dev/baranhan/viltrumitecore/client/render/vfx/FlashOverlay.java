@@ -62,6 +62,10 @@ public final class FlashOverlay {
       return Math.max(0.0F, Math.min(1.0F, strength * t));
    }
 
+   static float scaleAlpha(float alpha, float multiplier) {
+      return alpha * (Float.isFinite(multiplier) ? Math.max(0.0F, Math.min(1.0F, multiplier)) : 1.0F);
+   }
+
    @SubscribeEvent
    public static void onClientTick(ClientTickEvent event) {
       if (event.phase == Phase.END && left > 0 && !Minecraft.getInstance().isPaused()) {
@@ -72,6 +76,7 @@ public final class FlashOverlay {
    @SubscribeEvent
    public static void onRenderGui(RenderGuiEvent.Post event) {
       float a = fadeIn>0 ? envelopeAlpha(strength,fadeIn,ticks-fadeIn,ticks-left+event.getPartialTick()) : alpha(strength, ticks, left, event.getPartialTick());
+      a = scaleAlpha(a, dev.baranhan.viltrumitecore.config.ViltrumitePostProcessingConfig.INSTANCE.flashMultiplier);
       if (a <= 0.0F) {
          return;
       }

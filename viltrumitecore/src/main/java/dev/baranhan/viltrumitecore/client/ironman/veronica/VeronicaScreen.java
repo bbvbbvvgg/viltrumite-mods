@@ -12,6 +12,8 @@ import dev.baranhan.viltrumitecore.network.CoreMessages;
 import dev.baranhan.viltrumitecore.network.packet.VeronicaChooseC2SPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -46,7 +48,8 @@ public final class VeronicaScreen extends Screen {
    private static final int AMBER = 0xFFFFB020;
    private static final int RED = 0xFFFF5040;
    private static final MarkId[] MARKS = MarkId.values();
-   private final VeronicaView view;
+   private VeronicaView view;
+   private final Button[] cards = new Button[MARKS.length + 1];
    private PlayerModel<AbstractClientPlayer> preview;
    private int left;
    private int top;
@@ -62,6 +65,14 @@ public final class VeronicaScreen extends Screen {
       this.preview = new PlayerModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
       this.left = (this.width - panelWidth()) / 2;
       this.top = (this.height - panelHeight()) / 2;
+      for (int i = 0; i < cardCount(); i++) {
+         final int index = i;
+         Component title = i == MARKS.length ? Component.translatable("gui.viltrumitecore.veronica.hulkbuster")
+            : Component.translatable("mark.viltrumitecore." + MARKS[i].key() + ".name");
+         this.cards[i] = this.addWidget(Button.builder(title, button -> choose(index))
+            .bounds(cardX(i), cardY(i), CARD_W, CARD_H).build());
+      }
+      updateCards();
    }
 
    private static int panelWidth() {
@@ -86,7 +97,40 @@ public final class VeronicaScreen extends Screen {
    }
 
    private boolean choosable(int index) {
-      return index < MARKS.length && this.view.choosable(MARKS[index]);
+      return index >= 0 && (index < MARKS.length ? this.view.choosable(MARKS[index])
+         : index == MARKS.length && this.view.hulkbuster() == 0);
+   }
+
+   private void updateCards() {
+      for (int i = 0; i < cardCount(); i++) {
+         this.cards[i].active = choosable(i);
+         if (!this.cards[i].active && this.getFocused() == this.cards[i]) this.setFocused(null);
+      }
+   }
+
+   @Override
+   public void tick() {
+      if (!Minecraft.getInstance().isPaused()) {
+         this.view = this.view.elapsed(1);
+         updateCards();
+      }
+   }
+
+   private void choose(int index) {
+      if (!choosable(index)) return;
+      CoreMessages.sendToServer(new VeronicaChooseC2SPacket(index == MARKS.length ? VeronicaView.HULKBUSTER : MARKS[index].ordinal()));
+      this.onClose();
+   }
+
+   @Override
+   public boolean keyPressed(int key, int scanCode, int modifiers) {
+      int digit = key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_8 ? key - GLFW.GLFW_KEY_1
+         : key >= GLFW.GLFW_KEY_KP_1 && key <= GLFW.GLFW_KEY_KP_8 ? key - GLFW.GLFW_KEY_KP_1 : -1;
+      if (digit >= 0 && digit < cardCount()) {
+         this.setFocused(choosable(digit) ? this.cards[digit] : null);
+         return true;
+      }
+      return super.keyPressed(key, scanCode, modifiers);
    }
 
    @Override
@@ -120,9 +164,10 @@ public final class VeronicaScreen extends Screen {
       int y = cardY(index);
       boolean hulk = index == MARKS.length;
       boolean ok = hulk ? this.view.hulkbuster() == 0 : choosable(index);
-      boolean hover = ok && mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H;
+      boolean hover = ok && (this.getFocused() == this.cards[index] || mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H);
       graphics.fill(x, y, x + CARD_W, y + CARD_H, ok ? (hover ? 0x9028608A : CELL) : LOCKED);
       graphics.fill(x, y, x + CARD_W, y + 1, ok ? EDGE : 0x40406070);
+      if (this.getFocused() == this.cards[index] && ok) graphics.renderOutline(x, y, CARD_W, CARD_H, ACCENT);
       if (hulk) {
          renderHulkCard(graphics, x, y, time);
          return;
@@ -130,7 +175,7 @@ public final class VeronicaScreen extends Screen {
 
       MarkId mark = MARKS[index];
       // Model spans -0.5..1.5 units around the origin: feet end just above the name.
-      drawPreview(graphics, mark, x + CARD_W / 2, y + 16, time * 40.0F + index * 25.0F, ok);
+      drawPreview(graphics, mark, x + CARD_W / 2, y + 13, 180.0F + 25.0F * Mth.sin(time * 0.8F + index * 0.2F), ok);
       drawFitted(graphics, Component.translatable("mark.viltrumitecore." + mark.key() + ".name"), x + CARD_W / 2, y + 54, ok ? ACCENT : DIM);
       drawFitted(graphics, Component.translatable("mark.viltrumitecore." + mark.key() + ".role"), x + CARD_W / 2, y + 63, DIM);
       int bar = Mth.clamp(Math.round((CARD_W - 12) * this.view.durabilityFraction(mark)), 0, CARD_W - 12);
@@ -239,7 +284,7 @@ public final class VeronicaScreen extends Screen {
       PoseStack pose = graphics.pose();
       pose.pushPose();
       pose.translate(cx, cy, 100.0F);
-      pose.scale(21.0F, 21.0F, 21.0F);
+      pose.scale(26.0F, 26.0F, 26.0F);
       pose.mulPose(Axis.YP.rotationDegrees(yaw));
       this.preview.rightArm.zRot = 0.18F;
       this.preview.leftArm.zRot = -0.18F;
@@ -247,33 +292,12 @@ public final class VeronicaScreen extends Screen {
       VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(MarkTextures.skin(mark)));
       float shade = active ? 1.0F : 0.45F;
       this.preview.renderToBuffer(pose, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, shade, shade, shade, 1.0F);
+      if (active) {
+         VertexConsumer glow = buffers.getBuffer(RenderType.eyes(MarkTextures.glow(mark)));
+         this.preview.renderToBuffer(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+      }
       buffers.endBatch();
       pose.popPose();
-   }
-
-   @Override
-   public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (button == 0) {
-         for (int i = 0; i < MARKS.length; i++) {
-            int x = cardX(i);
-            int y = cardY(i);
-            if (mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H && this.view.choosable(MARKS[i])) {
-               CoreMessages.sendToServer(new VeronicaChooseC2SPacket(MARKS[i].ordinal()));
-               this.onClose();
-               return true;
-            }
-         }
-
-         int hx = cardX(MARKS.length);
-         int hy = cardY(MARKS.length);
-         if (mouseX >= hx && mouseX < hx + CARD_W && mouseY >= hy && mouseY < hy + CARD_H && this.view.hulkbuster() == 0) {
-            CoreMessages.sendToServer(new VeronicaChooseC2SPacket(VeronicaView.HULKBUSTER));
-            this.onClose();
-            return true;
-         }
-      }
-
-      return super.mouseClicked(mouseX, mouseY, button);
    }
 
    @Override

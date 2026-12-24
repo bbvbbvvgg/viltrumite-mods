@@ -20,6 +20,8 @@ public class PostProcessConfigScreen extends Screen {
    private EditBox punchShakeField;
    private EditBox punchEffectField;
    private EditBox lockVignetteField;
+   private EditBox flashField;
+   private Component error;
 
    public PostProcessConfigScreen(Screen parent) {
       super(Component.translatable("gui.viltrumitecore.config.post_process.title"));
@@ -49,23 +51,56 @@ public class PostProcessConfigScreen extends Screen {
          .addEntry(
             new PostProcessConfigScreen.TextFieldEntry(Component.translatable("gui.viltrumitecore.config.post_process.lock_vignette"), this.lockVignetteField)
          );
-      this.addRenderableWidget(Button.builder(Component.translatable("gui.viltrumitecore.config.generic.save_back"), button -> {
-         try {
-            ViltrumitePostProcessingConfig.INSTANCE.punchShakeMultiplier = Float.parseFloat(this.punchShakeField.getValue());
-            ViltrumitePostProcessingConfig.INSTANCE.punchEffectMultiplier = Float.parseFloat(this.punchEffectField.getValue());
-            ViltrumitePostProcessingConfig.INSTANCE.lockVignetteMultiplier = Float.parseFloat(this.lockVignetteField.getValue());
-            ViltrumitePostProcessingConfig.save();
-         } catch (NumberFormatException var3) {
-         }
+      this.flashField = new EditBox(this.font, 0, 0, 200, 20, Component.translatable("gui.viltrumitecore.config.post_process.flash"));
+      this.flashField.setValue(String.valueOf(ViltrumitePostProcessingConfig.INSTANCE.flashMultiplier));
+      this.flashField.setFilter(v -> v.isEmpty() || v.matches("-?\\d*\\.?\\d*"));
+      this.listWidget.addEntry(new TextFieldEntry(Component.translatable("gui.viltrumitecore.config.post_process.flash"), this.flashField));
+      this.addRenderableWidget(Button.builder(Component.translatable("gui.viltrumitecore.config.generic.save_back"), button -> save())
+         .bounds(this.width / 2 - 100, this.height - 30, 200, 20).build());
+   }
 
-         this.minecraft.setScreen(this.parent);
-      }).bounds(this.width / 2 - 100, this.height - 30, 200, 20).build());
+   /** Finite non-negative multiplier; flash is limited to 0..1. */
+   static float parseMultiplier(String value, boolean flash) {
+      float parsed = Float.parseFloat(value);
+      if (!Float.isFinite(parsed) || parsed < 0 || flash && parsed > 1) throw new NumberFormatException(value);
+      return parsed;
+   }
+
+   private void save() {
+      EditBox[] fields = {this.punchShakeField, this.punchEffectField, this.lockVignetteField, this.flashField};
+      float[] values = new float[fields.length];
+      boolean valid = true;
+      for (int i = 0; i < fields.length; i++) {
+         try {
+            values[i] = parseMultiplier(fields[i].getValue(), i == 3);
+            fields[i].setTextColor(0xE0E0E0);
+         } catch (NumberFormatException invalid) {
+            fields[i].setTextColor(0xFF6060);
+            valid = false;
+         }
+      }
+      if (!valid) {
+         this.error = Component.translatable("gui.viltrumitecore.config.post_process.invalid");
+         return;
+      }
+      ViltrumitePostProcessingConfig candidate = new ViltrumitePostProcessingConfig();
+      candidate.reinhardWorldCutShake = ViltrumitePostProcessingConfig.INSTANCE.reinhardWorldCutShake;
+      candidate.punchShakeMultiplier = values[0];
+      candidate.punchEffectMultiplier = values[1];
+      candidate.lockVignetteMultiplier = values[2];
+      candidate.flashMultiplier = values[3];
+      if (!ViltrumitePostProcessingConfig.saveAndApply(candidate)) {
+         this.error = Component.translatable("gui.viltrumitecore.config.post_process.save_failed");
+         return;
+      }
+      this.minecraft.setScreen(this.parent);
    }
 
    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
       this.renderBackground(guiGraphics);
       super.render(guiGraphics, mouseX, mouseY, partialTick);
       guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 16777215);
+      if (this.error != null) guiGraphics.drawCenteredString(this.font, this.error, this.width / 2, 28, 0xFF6060);
    }
 
    private abstract class ConfigListEntry extends Entry<PostProcessConfigScreen.ConfigListEntry> {

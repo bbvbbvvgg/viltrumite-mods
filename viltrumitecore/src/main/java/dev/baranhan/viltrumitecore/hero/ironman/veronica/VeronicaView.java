@@ -40,6 +40,26 @@ public record VeronicaView(int[] location, float[] durability, int[] cooldown, i
       return new VeronicaView(location, durability, cooldown, worn, hulkbuster, podTicksLeft);
    }
 
+   /**
+    * Client display projection of the countdown portion of this snapshot. No new location is
+    * inferred. MarkRoster.tick restores durability when a broken mark's cooldown expires.
+    * The selection packet is still checked against the real roster on the server.
+    */
+   public VeronicaView elapsed(int ticks) {
+      if (ticks <= 0) return this;
+      int[] nextCooldown = this.cooldown.clone();
+      float[] nextDurability = this.durability.clone();
+      for (MarkId id : MarkId.values()) {
+         int index = id.ordinal();
+         if (index >= nextCooldown.length || index >= nextDurability.length || nextCooldown[index] <= 0) continue;
+         nextCooldown[index] = Math.max(0, nextCooldown[index] - ticks);
+         if (nextCooldown[index] == 0) nextDurability[index] = MarkSpec.of(id).durability();
+      }
+      return new VeronicaView(this.location, nextDurability, nextCooldown, this.wornMark,
+         this.hulkbuster > 0 ? Math.max(0, this.hulkbuster - ticks) : this.hulkbuster,
+         this.podTicksLeft >= 0 ? Math.max(0, this.podTicksLeft - ticks) : this.podTicksLeft);
+   }
+
    public MarkLocation location(MarkId id) {
       int i = id.ordinal() < this.location.length ? this.location[id.ordinal()] : 0;
       return i >= 0 && i < MarkLocation.values().length ? MarkLocation.values()[i] : MarkLocation.STORED;
