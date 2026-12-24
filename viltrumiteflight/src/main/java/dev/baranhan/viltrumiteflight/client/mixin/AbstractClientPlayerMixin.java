@@ -1,5 +1,6 @@
 package dev.baranhan.viltrumiteflight.client.mixin;
 
+import dev.baranhan.viltrumiteflight.client.FlightFov;
 import dev.baranhan.viltrumiteflight.config.ViltrumiteConfigClient;
 import dev.baranhan.viltrumiteflight.util.FlightState;
 import dev.baranhan.viltrumiteflight.util.ViltrumiteFlightPlayer;
@@ -34,9 +35,8 @@ public abstract class AbstractClientPlayerMixin {
          float baseFov = (Float)cir.getReturnValue();
          float tickDelta = Minecraft.getInstance().getPartialTick();
          float throttle = flightPlayer.getLerpedFlightThrottle(tickDelta);
-         float rawCustomFov = baseFov + throttle * ViltrumiteConfigClient.INSTANCE.fovMultiplier;
-         float smoothedFov = (float)Math.round(rawCustomFov * ViltrumiteConfigClient.INSTANCE.smoothFov) / ViltrumiteConfigClient.INSTANCE.smoothFov;
-         cir.setReturnValue(smoothedFov);
+         cir.setReturnValue(FlightFov.apply(baseFov, throttle, ViltrumiteConfigClient.INSTANCE.fovMultiplier,
+            ViltrumiteConfigClient.INSTANCE.smoothFov));
       }
    }
 
