@@ -136,8 +136,8 @@ public final class JinwooCombat {
          default -> JinwooRules.COMBO_DAMAGE[stepIndex];
       };
       List<LivingEntity> targets = move == JinwooMove.COMBO_3
-         ? JinwooTargets.around(player, player.position().add(0, 1.0, 0), JinwooRules.SPIN_RADIUS, e -> mayHit(player, e))
-         : JinwooTargets.arc(player, JinwooRules.REACH, JinwooRules.ARC_DEGREES, e -> mayHit(player, e));
+         ? JinwooTargets.around(player, player.position().add(0, 1.0, 0), JinwooRules.SPIN_RADIUS, e -> mayHit(player, e) && player.hasLineOfSight(e))
+         : JinwooTargets.arc(player, JinwooRules.REACH, JinwooRules.ARC_DEGREES, e -> mayHit(player, e) && player.hasLineOfSight(e));
       int blade = switch (move) {
          case COMBO_1, AIR_1 -> 0;
          case COMBO_2, AIR_2 -> 1;

@@ -48,13 +48,16 @@ public final class Remnants {
       return LEVELS.computeIfAbsent(level.dimension(), k -> new ArrayDeque<>());
    }
 
+   @Nullable
    public static Remnant add(ServerLevel level, Vec3 pos, ShadowKind kind, JinwooRules.ShadowTier tier, UUID killer) {
       Deque<Remnant> list = of(level);
       while (list.size() >= JinwooRules.REMNANT_MAX) {
-         Remnant old = list.pollFirst();
-         if (old != null) {
-            JinwooFx.near(level, old.pos, 96.0, JinwooFx.REMNANT_REMOVE, -1, old.id, old.pos, new Vec3(-1, 0, 0));
-         }
+         Remnant old = oldestFree(list);
+         // A channel holds its soul until it resolves. At the hard level cap, drop the NEW
+         // unreserved soul instead if every existing soul is held by another player.
+         if (old == null) return null;
+         list.remove(old);
+         JinwooFx.near(level, old.pos, 96.0, JinwooFx.REMNANT_REMOVE, -1, old.id, old.pos, new Vec3(-1, 0, 0));
       }
       Remnant remnant = new Remnant(nextId++, pos, kind, tier, killer);
       list.addLast(remnant);
@@ -62,18 +65,26 @@ public final class Remnants {
       return remnant;
    }
 
-   /** Nearest free remnant within the radius, or null. */
    @Nullable
-   public static Remnant nearest(ServerLevel level, Vec3 at, double radius) {
+   static Remnant oldestFree(Iterable<Remnant> list) {
+      for (Remnant remnant : list) if (!remnant.busy) return remnant;
+      return null;
+   }
+
+   /** Nearest free remnant from this Monarch's own kills, within the radius. */
+   @Nullable
+   public static Remnant nearest(ServerLevel level, Vec3 at, double radius, UUID killer) {
       Deque<Remnant> list = LEVELS.get(level.dimension());
-      if (list == null) {
-         return null;
-      }
+      return list == null ? null : nearest(list, at, radius, killer);
+   }
+
+   @Nullable
+   static Remnant nearest(Iterable<Remnant> list, Vec3 at, double radius, UUID killer) {
       Remnant best = null;
       double bestD = radius * radius;
       for (Remnant r : list) {
          double d = r.pos.distanceToSqr(at);
-         if (!r.busy && d <= bestD) {
+         if (!r.busy && killer.equals(r.killer) && d <= bestD) {
             best = r;
             bestD = d;
          }

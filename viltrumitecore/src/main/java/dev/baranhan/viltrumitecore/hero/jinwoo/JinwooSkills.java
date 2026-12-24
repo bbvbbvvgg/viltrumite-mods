@@ -245,17 +245,22 @@ public final class JinwooSkills {
    // --- Extraction (spec §5.7) ---
 
    static boolean extract(ServerPlayer player, JinwooState state) {
-      Remnants.Remnant remnant = Remnants.nearest(player.serverLevel(), player.position(), JinwooRules.EXTRACT_RADIUS);
+      Remnants.Remnant remnant = Remnants.nearest(player.serverLevel(), player.position(), JinwooRules.EXTRACT_RADIUS, player.getUUID());
       if (remnant == null) {
          hint(player, "message.viltrumitecore.jinwoo.no_remnant");
          return false;
       }
-      if (state.roster.full()) {
+      // A crouched extraction is a deliberate elite promotion at full capacity.
+      // An ordinary press at capacity still refuses, and no active/elite/reviving/queued
+      // soldier is ever silently removed. The choice is kept through the channel.
+      boolean replaceElite = state.roster.full() && player.isShiftKeyDown();
+      if (!state.roster.canAcceptExtracted(remnant.kind, replaceElite, state.summonQueue)) {
          hint(player, "message.viltrumitecore.jinwoo.roster_full");
          return false;
       }
       remnant.busy = true;
-      state.extractRemnant = remnant.id;
+      state.extractRemnant = remnant;
+      state.extractReplaceElite = replaceElite;
       state.start(JinwooMove.EXTRACT, -1);
       state.moveOrigin = remnant.pos;
       HeroSpeech.ability(player, JinwooAbility.EXTRACTION.id());
@@ -268,19 +273,19 @@ public final class JinwooSkills {
          return;
       }
       ServerLevel level = player.serverLevel();
-      Remnants.Remnant remnant = Remnants.byId(level, state.extractRemnant);
-      state.extractRemnant = -1;
-      if (remnant == null) {
+      boolean replaceElite = state.extractReplaceElite;
+      Remnants.Remnant remnant = state.releaseExtraction();
+      if (remnant == null || Remnants.byId(level, remnant.id) != remnant) {
          return;
       }
       double chance = JinwooRules.extractChance(remnant.tier, remnant.failures);
       if (player.getRandom().nextDouble() < chance) {
-         ShadowRoster.Entry entry = state.roster.addExtracted(remnant.kind);
-         Remnants.remove(level, remnant, 1);
+         ShadowRoster.Entry entry = state.roster.addExtracted(remnant.kind, replaceElite, state.summonQueue);
          if (entry == null) {
             hint(player, "message.viltrumitecore.jinwoo.roster_full");
             return;
          }
+         Remnants.remove(level, remnant, 1);
          JinwooSounds.playAt(player, remnant.pos, JinwooSounds.EXTRACT_RISE, 1.2F, entry.elite ? 0.8F : 1.0F);
          ShadowSoldierEntity s = ShadowArmy.spawn(player, state, entry, remnant.pos, state.roster.activeCount());
          hint(player, extractedKey(entry.kind, entry.elite));
@@ -303,10 +308,7 @@ public final class JinwooSkills {
    }
 
    static void cancelExtract(ServerPlayer player, JinwooState state) {
-      if (state.extractRemnant >= 0) {
-         Remnants.Remnant r = Remnants.byId(player.serverLevel(), state.extractRemnant);
-         if (r != null) r.busy = false;
-         state.extractRemnant = -1;
+      if (state.releaseExtraction() != null) {
          HeroSpeech.interrupt(player, JinwooAbility.EXTRACTION.id());
       }
    }

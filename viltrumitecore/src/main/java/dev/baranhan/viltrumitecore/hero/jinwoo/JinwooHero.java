@@ -212,7 +212,7 @@ public final class JinwooHero implements HeroDefinition {
          }
       }
       if (state.tickCount % 5 == 0) {
-         state.remnantNear = Remnants.nearest(player.serverLevel(), player.position(), JinwooRules.EXTRACT_RADIUS) != null;
+         state.remnantNear = Remnants.nearest(player.serverLevel(), player.position(), JinwooRules.EXTRACT_RADIUS, player.getUUID()) != null;
       }
       if (state.tickCount % 20 == 0) {
          applyChassis(player, false);
@@ -486,6 +486,7 @@ public final class JinwooHero implements HeroDefinition {
       flags = JinwooFlags.set(flags, JinwooFlags.AUTHORITY_HOLD, state.is(JinwooMove.AUTHORITY_GRIP));
       flags = JinwooFlags.set(flags, JinwooFlags.UNSTOPPABLE, state.move != null && state.move.unstoppable());
       flags = JinwooFlags.set(flags, JinwooFlags.REMNANT_NEAR, state.remnantNear);
+      flags = JinwooFlags.set(flags, JinwooFlags.SUMMON_QUEUED, !state.summonQueue.isEmpty());
       flags = JinwooFlags.set(flags, JinwooFlags.ULT, state.is(JinwooMove.ARISE));
       flags = JinwooFlags.set(flags, JinwooFlags.DRAWING, state.drawLeft > 0);
       flags = JinwooFlags.set(flags, JinwooFlags.SHEATHING, state.sheathLeft > 0);

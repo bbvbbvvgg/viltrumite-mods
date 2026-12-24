@@ -73,17 +73,23 @@ public final class JinwooAbilities {
          return false;
       }
       return slotGrey(ability, snapshot.extraCooldown(ability.ordinal()), snapshot.resource() / 10.0F, snapshot.resource2() / 100,
-         JinwooFlags.has(snapshot.heroFlags(), JinwooFlags.REMNANT_NEAR));
+         JinwooFlags.has(snapshot.heroFlags(), JinwooFlags.REMNANT_NEAR),
+         JinwooFlags.has(snapshot.heroFlags(), JinwooFlags.SUMMON_QUEUED));
    }
 
    /** Pure: the slot state from snapshot values. */
    public static boolean slotGrey(JinwooAbility ability, int cooldown, float mana, int active, boolean remnantNear) {
+      return slotGrey(ability, cooldown, mana, active, remnantNear, false);
+   }
+
+   static boolean slotGrey(JinwooAbility ability, int cooldown, float mana, int active, boolean remnantNear, boolean summonQueued) {
       if (cooldown > 0 || mana + 1.0E-3F < ability.mana) {
          return true;
       }
       return switch (ability) {
          case ATTACK, GUARD, SENTINEL, CHARGE, EXCHANGE -> active <= 0;
          case EXTRACTION -> !remnantNear;
+         case SUMMON -> active <= 0 && !summonQueued && !ShadowArmy.hasSummonMana(mana);
          default -> false;
       };
    }

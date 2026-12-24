@@ -14,6 +14,7 @@ public final class JinwooFlags {
    public static final int DRAWING = 9;
    public static final int SHEATHING = 10;
    public static final int IN_COMBAT = 11;
+   public static final int SUMMON_QUEUED = 12;
 
    private JinwooFlags() {
    }

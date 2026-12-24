@@ -78,10 +78,40 @@ public final class ShadowRoster {
     */
    @Nullable
    public Entry addExtracted(ShadowKind kind) {
-      if (this.full()) {
-         return null;
+      return this.addExtracted(kind, false, List.of());
+   }
+
+   /** At capacity only a deliberate first unique elite promotion may replace a reserve. */
+   public boolean canAcceptExtracted(ShadowKind kind, boolean replaceElite, List<Integer> queued) {
+      return !this.full() || (replaceElite && this.isNewElite(kind) && this.replacement(queued) != null);
+   }
+
+   private boolean isNewElite(ShadowKind kind) {
+      return kind.eliteName() != null && kind != ShadowKind.KNIGHT && !this.hasElite(kind);
+   }
+
+   @Nullable
+   private Entry replacement(List<Integer> queued) {
+      // Prefer the oldest ready infantry, then the oldest other ordinary ready reserve.
+      // Never retire a named elite, an active, reviving, or scheduled soldier.
+      Entry other = null;
+      for (Entry entry : this.entries) {
+         if (entry.elite || !entry.ready() || queued.contains(entry.serial)) continue;
+         if (entry.kind == ShadowKind.INFANTRY) return entry;
+         if (other == null) other = entry;
       }
-      boolean elite = kind.eliteName() != null && kind != ShadowKind.KNIGHT && !this.hasElite(kind);
+      return other;
+   }
+
+   @Nullable
+   public Entry addExtracted(ShadowKind kind, boolean replaceElite, List<Integer> queued) {
+      boolean elite = this.isNewElite(kind);
+      if (this.full()) {
+         if (!replaceElite || !elite) return null;
+         Entry retired = this.replacement(queued);
+         if (retired == null) return null;
+         this.entries.remove(retired);
+      }
       return this.add(kind, elite);
    }
 

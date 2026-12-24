@@ -97,6 +97,16 @@ public class ShadowSoldierRenderer extends EntityRenderer<ShadowSoldierEntity> {
       float height = e.getBbHeight();
       float sink = sink(rise, dissolve, height);
       float alpha = dissolve >= 0 ? 1.0F - (float)smooth(dissolve / JinwooRules.SHADOW_DISSOLVE) : 1.0F;
+      Minecraft mc = Minecraft.getInstance();
+      // Camera-local readability, not stealth/reveal: only one's own soldiers between
+      // the normal rear third-person camera and its owner fade. In a cinematic, FP,
+      // shadows of other Monarchs and shadow-map passes the original look is unchanged.
+      if (mc.player != null && mc.getCameraEntity() == mc.player && e.ownerId() == mc.player.getId()
+         && mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_BACK && !ShaderCompat.isShadowPass()) {
+         net.minecraft.world.phys.Vec3 anchor = mc.player.getEyePosition(partial);
+         net.minecraft.world.phys.Vec3 renderAt = e.getPosition(partial).subtract(e.position());
+         alpha *= ShadowCameraOcclusion.opacity(e.getBoundingBox().move(renderAt), mc.gameRenderer.getMainCamera().getPosition(), anchor);
+      }
       if (alpha <= 0.01F) {
          return;
       }

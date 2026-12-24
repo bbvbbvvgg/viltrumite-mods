@@ -71,7 +71,20 @@ public final class JinwooState {
    public boolean holdReleased;
 
    // --- Extraction (spec §5.7) ---
-   public int extractRemnant = -1;
+   /** Transient reservation, held by reference so cancellation in a destination level
+    * releases the soul in the original level, not a lookup in the wrong dimension. */
+   @Nullable
+   public Remnants.Remnant extractRemnant;
+   public boolean extractReplaceElite;
+
+   @Nullable
+   Remnants.Remnant releaseExtraction() {
+      Remnants.Remnant remnant = this.extractRemnant;
+      this.extractRemnant = null;
+      this.extractReplaceElite = false;
+      if (remnant != null) remnant.busy = false;
+      return remnant;
+   }
 
    // --- army orders (spec §5.11, §5.12) ---
    public ArmyOrder order = ArmyOrder.FOLLOW;

@@ -73,7 +73,11 @@ class JinwooTimelineTest {
       assertFalse(JinwooAbilities.slotGrey(JinwooAbility.ATTACK, 0, 100, 3, false));
       assertTrue(JinwooAbilities.slotGrey(JinwooAbility.EXTRACTION, 0, 100, 0, false));
       assertFalse(JinwooAbilities.slotGrey(JinwooAbility.EXTRACTION, 0, 100, 0, true));
-      assertFalse(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 0, 0, 0, false));
+      assertTrue(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 0, 4, 0, false));
+      assertFalse(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 0, 5, 0, false));
+      assertFalse(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 0, 0, 1, false));
+      assertFalse(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 0, 0, 0, false, true));
+      assertTrue(JinwooAbilities.slotGrey(JinwooAbility.SUMMON, 1, 100, 1, false));
    }
 
    @Test

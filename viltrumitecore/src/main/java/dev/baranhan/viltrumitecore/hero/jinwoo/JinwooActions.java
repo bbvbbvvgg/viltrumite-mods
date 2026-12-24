@@ -37,9 +37,6 @@ public final class JinwooActions {
          JinwooHero.INSTANCE.onInputRefused(player, ability.action());
          return;
       }
-      if (state.blocking) {
-         JinwooCombat.endBlock(state);
-      }
       boolean ok = switch (ability) {
          case SHADOW_STEP -> JinwooSkills.step(player, state);
          case MUTILATION -> JinwooSkills.rush(player, state);
@@ -57,6 +54,7 @@ public final class JinwooActions {
          JinwooHero.INSTANCE.onInputRefused(player, ability.action());
          return;
       }
+      if (state.blocking) JinwooCombat.endBlock(state);
       state.spend(ability.mana);
       state.cool(ability);
       state.comboStep = -1;
@@ -72,7 +70,11 @@ public final class JinwooActions {
    private static boolean summon(ServerPlayer player, JinwooState state) {
       boolean hadArmy = state.roster.activeCount() > 0 || !state.summonQueue.isEmpty();
       if (!ShadowArmy.summonOrRecall(player, state)) {
-         JinwooSkills.hint(player, "message.viltrumitecore.jinwoo.no_ready_shadow");
+         // The existing refusal sound and dimmed slot indicate a shortage of mana.
+         // Do not falsely announce "no ready shadow" when the reserve is present.
+         if (hadArmy || ShadowArmy.hasSummonMana(state.mana)) {
+            JinwooSkills.hint(player, "message.viltrumitecore.jinwoo.no_ready_shadow");
+         }
          return false;
       }
       state.start(hadArmy ? JinwooMove.RECALL : JinwooMove.SUMMON, -1);

@@ -139,6 +139,11 @@ public final class ShadowArmy {
 
    // --- Summon / Recall (spec §5.10) ---
 
+   /** Same epsilon as JinwooState.spend: one soldier must be affordable. */
+   static boolean hasSummonMana(float mana) {
+      return mana + 1.0E-4F >= JinwooRules.SUMMON_MANA;
+   }
+
    /** Returns false = refused (nothing to summon, no mana). */
    public static boolean summonOrRecall(ServerPlayer owner, JinwooState state) {
       List<ShadowSoldierEntity> active = active(owner, state);
@@ -148,7 +153,7 @@ public final class ShadowArmy {
          return true;
       }
       int room = Math.min(JinwooRules.ARMY_ACTIVE, JinwooRules.ARMY_LEVEL - ShadowSoldierEntity.live(owner.serverLevel()));
-      int affordable = (int)Math.floor((state.mana + 1.0E-3F) / JinwooRules.SUMMON_MANA);
+      int affordable = (int)Math.floor((state.mana + 1.0E-4F) / JinwooRules.SUMMON_MANA);
       List<ShadowRoster.Entry> order = state.roster.summonOrder(Math.min(room, affordable));
       if (order.isEmpty()) {
          return false;
@@ -185,12 +190,17 @@ public final class ShadowArmy {
          state.summonDelay = JinwooRules.SUMMON_STAGGER;
          int serial = state.summonQueue.remove(0);
          ShadowRoster.Entry entry = state.roster.bySerial(serial);
-         if (entry != null && state.spend(JinwooRules.SUMMON_MANA)) {
+         if (entry != null && hasSummonMana(state.mana)) {
             int index = state.roster.activeCount();
             Vec3 at = ringPoint(owner, index, Math.max(4, Math.min(JinwooRules.ARMY_ACTIVE, index + 1 + state.summonQueue.size())), 2.6 + (index % 2) * 0.8);
             ShadowSoldierEntity s = spawn(owner, state, entry, at, index);
             if (s != null) {
+               // A real entity was admitted by the level. The actual rise, not an
+               // attempt blocked by a shared dimension cap, costs the Monarch mana.
+               state.spend(JinwooRules.SUMMON_MANA);
                JinwooFx.around(owner, JinwooFx.STREAM, 1, owner.position(), s.position());
+            } else {
+               state.summonQueue.clear();
             }
          } else {
             state.summonQueue.clear();

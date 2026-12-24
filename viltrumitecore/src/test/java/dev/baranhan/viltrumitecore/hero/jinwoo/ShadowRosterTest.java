@@ -45,6 +45,32 @@ class ShadowRosterTest {
    }
 
    @Test
+   void deliberateFirstEliteCanReplaceOnlyAFreeOrdinaryReserveAtCapacity() {
+      ShadowRoster r = new ShadowRoster();
+      r.seedIfEmpty();
+      for (int i = r.size(); i < JinwooRules.ARMY_ROSTER; i++) r.add(ShadowKind.INFANTRY, false);
+      ShadowRoster.Entry active = r.entries().get(1);
+      active.active = UUID.randomUUID();
+      ShadowRoster.Entry reviving = r.entries().get(2);
+      reviving.revive = 10;
+      ShadowRoster.Entry queued = r.entries().get(3);
+      ShadowRoster.Entry reserve = r.entries().get(4);
+      var queue = java.util.List.of(queued.serial);
+      assertNull(r.addExtracted(ShadowKind.INSECT), "ordinary extraction must not replace anything");
+      assertTrue(r.canAcceptExtracted(ShadowKind.INSECT, true, queue));
+      assertTrue(r.addExtracted(ShadowKind.INSECT, true, queue).elite);
+      assertEquals(JinwooRules.ARMY_ROSTER, r.size());
+      assertNull(r.bySerial(reserve.serial));
+      assertEquals(active, r.bySerial(active.serial));
+      assertEquals(reviving, r.bySerial(reviving.serial));
+      assertEquals(queued, r.bySerial(queued.serial));
+      assertTrue(r.hasElite(ShadowKind.KNIGHT));
+      assertNull(r.addExtracted(ShadowKind.INSECT, true, queue), "repeat cannot retire a reserve");
+      assertNull(r.addExtracted(ShadowKind.INFANTRY, true, queue));
+      assertTrue(r.addExtracted(ShadowKind.BEAST, true, queue).elite);
+   }
+
+   @Test
    void fallenShadowRevivesAfterCooldown() {
       ShadowRoster r = new ShadowRoster();
       r.seedIfEmpty();
