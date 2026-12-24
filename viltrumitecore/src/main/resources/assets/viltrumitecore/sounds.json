@@ -13,13 +13,6 @@
       "viltrumitecore:dash1"
     ]
   },
-  "takeoff": {
-    "category": "player",
-    "subtitle": "subtitles.viltrumitecore.takeoff",
-    "sounds": [
-      "viltrumitecore:takeoff1"
-    ]
-  },
   "block": {
     "category": "player",
     "subtitle": "subtitles.viltrumitecore.block",
