@@ -1,0 +1,6 @@
+{
+  "commands.viltrumitecore.power.already": "%s 已处于所请求的状态。",
+  "commands.viltrumitecore.power.other_hero": "%s 既不是人类也不是祖国人；英雄未改变。",
+  "commands.viltrumitecore.power.refused": "无法更改 %s 的维尔特鲁姆人能力。",
+  "commands.viltrumitecore.power.deferred": "%s 的能力变更推迟到当前场景结束。"
+}

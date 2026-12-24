@@ -4,6 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.baranhan.viltrumitecore.hero.DivineDamage;
+import dev.baranhan.viltrumitecore.hero.HeroId;
+import dev.baranhan.viltrumitecore.hero.HeroPlayer;
+import dev.baranhan.viltrumitecore.hero.HeroRegistry;
 import dev.baranhan.viltrumitecore.network.CoreMessages;
 import dev.baranhan.viltrumitecore.network.packet.OpenRaceScreenS2CPacket;
 import dev.baranhan.viltrumitecore.util.ViltrumiteCorePlayer;
@@ -163,31 +166,45 @@ public class CoreCommands {
    }
 
    private static int grantPower(CommandSourceStack source, ServerPlayer target) {
-      if (target != null) {
-         ViltrumiteCorePlayer corePlayer = (ViltrumiteCorePlayer)target;
-         corePlayer.setViltrumite(true);
-         target.displayClientMessage(powerSelf(true), true);
-         source.sendSuccess(() -> powerFor(target, true), false);
-      }
-
-      return 1;
+      return setPower(source, target, true);
    }
 
    private static int revokePower(CommandSourceStack source, ServerPlayer target) {
-      if (target != null) {
-         ViltrumiteCorePlayer corePlayer = (ViltrumiteCorePlayer)target;
-         corePlayer.setViltrumite(false);
+      return setPower(source, target, false);
+   }
+
+   private static int setPower(CommandSourceStack source, ServerPlayer target, boolean enable) {
+      if (!(target instanceof HeroPlayer hero)) {
+         return 0;
+      }
+      HeroId current = hero.getHeroId();
+      LegacyPowerRequest.Decision decision = LegacyPowerRequest.decide(current, enable);
+      if (decision != LegacyPowerRequest.Decision.CHANGE) {
+         source.sendFailure(Component.translatable(decision == LegacyPowerRequest.Decision.ALREADY
+            ? "commands.viltrumitecore.power.already" : "commands.viltrumitecore.power.other_hero", target.getDisplayName()));
+         return 0;
+      }
+      HeroId desired = HeroId.legacySet(current, enable);
+      if (!HeroRegistry.changeHero(target, desired)) {
+         source.sendFailure(Component.translatable("commands.viltrumitecore.power.refused", target.getDisplayName()));
+         return 0;
+      }
+      // A scene may accept and defer a change. It has not happened yet: report that
+      // accurately and do not clear flight or any other state during that scene.
+      if (hero.getHeroId() != desired) {
+         source.sendFailure(Component.translatable("commands.viltrumitecore.power.deferred", target.getDisplayName()));
+         return 0;
+      }
+      if (!enable) {
          if (!target.isCreative() && !target.isSpectator()) {
             target.getAbilities().mayfly = false;
             target.getAbilities().flying = false;
             target.onUpdateAbilities();
          }
-
-         corePlayer.setSuperSpeed(false);
-         target.displayClientMessage(powerSelf(false), true);
-         source.sendSuccess(() -> powerFor(target, false), false);
+         ((ViltrumiteCorePlayer)target).setSuperSpeed(false);
       }
-
+      target.displayClientMessage(powerSelf(enable), true);
+      source.sendSuccess(() -> powerFor(target, enable), false);
       return 1;
    }
 

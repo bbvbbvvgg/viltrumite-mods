@@ -1,0 +1,6 @@
+{
+  "commands.viltrumitecore.power.already": "У %s уже нужное состояние.",
+  "commands.viltrumitecore.power.other_hero": "%s — не человек и не Хоумлендер; герой не изменён.",
+  "commands.viltrumitecore.power.refused": "Не удалось изменить силы вилтрумита для %s.",
+  "commands.viltrumitecore.power.deferred": "Изменение сил для %s отложено до завершения текущей сцены."
+}

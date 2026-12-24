@@ -1,0 +1,6 @@
+{
+  "commands.viltrumitecore.power.already": "%s zaten istenen durumda.",
+  "commands.viltrumitecore.power.other_hero": "%s insan ya da Homelander değil; kahraman değişmedi.",
+  "commands.viltrumitecore.power.refused": "%s için Viltrumit güçleri değiştirilemedi.",
+  "commands.viltrumitecore.power.deferred": "%s için güç değişikliği mevcut sahnenin sonuna ertelendi."
+}

@@ -1,0 +1,6 @@
+{
+  "commands.viltrumitecore.power.already": "%s hat bereits den gewünschten Zustand.",
+  "commands.viltrumitecore.power.other_hero": "%s ist weder Mensch noch Homelander; Held unverändert.",
+  "commands.viltrumitecore.power.refused": "Viltrumiten-Kräfte für %s konnten nicht geändert werden.",
+  "commands.viltrumitecore.power.deferred": "Die Änderung für %s wartet bis zum Ende der aktuellen Szene."
+}

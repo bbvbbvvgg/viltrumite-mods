@@ -1,0 +1,6 @@
+{
+  "commands.viltrumitecore.power.already": "%s already has the requested state.",
+  "commands.viltrumitecore.power.other_hero": "%s is neither Human nor Homelander; hero unchanged.",
+  "commands.viltrumitecore.power.refused": "Could not change Viltrumite powers for %s.",
+  "commands.viltrumitecore.power.deferred": "Power change for %s is deferred until the current scene ends."
+}
