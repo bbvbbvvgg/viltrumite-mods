@@ -111,7 +111,7 @@ public final class CodexLayout {
       if (!this.overList(mouseX, mouseY)) {
          return -1;
       }
-      double local = mouseY - this.bodyTop + scroll;
+      double local = mouseY - this.bodyTop - Math.round(-scroll);
       int index = (int)Math.floor(local / PITCH);
       if (index < 0 || index >= count || local - index * PITCH >= ROW) {
          return -1;

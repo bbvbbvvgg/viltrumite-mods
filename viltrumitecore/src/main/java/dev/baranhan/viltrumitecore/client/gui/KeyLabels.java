@@ -58,11 +58,16 @@ public final class KeyLabels {
       }
       return switch (k) {
          case "space" -> "SPACE";
-         case "left.shift", "right.shift" -> "SHIFT";
-         case "left.control", "right.control" -> "CTRL";
-         case "left.alt", "right.alt" -> "ALT";
-         case "left.win", "right.win" -> "WIN";
-         case "enter", "keypad.enter" -> "ENTER";
+         case "left.shift" -> "LSH";
+         case "right.shift" -> "RSH";
+         case "left.control" -> "LCTL";
+         case "right.control" -> "RCTL";
+         case "left.alt" -> "LALT";
+         case "right.alt" -> "RALT";
+         case "left.win" -> "LWIN";
+         case "right.win" -> "RWIN";
+         case "enter" -> "ENTER";
+         case "keypad.enter" -> "NENT";
          case "tab" -> "TAB";
          case "caps.lock" -> "CAPS";
          case "backspace" -> "BKSP";

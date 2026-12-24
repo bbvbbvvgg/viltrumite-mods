@@ -62,6 +62,21 @@ class HeroChoiceLayoutTest {
       }
    }
 
+   @Test void twelveHeroesStayInsideSmallGui() {
+      for (int w : new int[]{320, 360, 427, 480}) {
+         for (int h : new int[]{240, 270, 320}) {
+            HeroChoiceLayout.Layout l = HeroChoiceLayout.of(w, h, 12);
+            assertTrue(l.questionY() >= 0);
+            assertTrue(l.humanY() + HeroChoiceLayout.BUTTON_H <= h);
+            for (HeroChoiceLayout.Cell c : l.heroes()) {
+               assertTrue(c.headY() >= l.questionY() + 9 && c.headY() + c.head() <= c.y());
+               assertTrue(c.x() >= 0 && c.x() + HeroChoiceLayout.BUTTON_W <= w);
+               assertTrue(c.y() + HeroChoiceLayout.BUTTON_H <= l.humanY());
+            }
+         }
+      }
+   }
+
    private static boolean overlap(int[] a, int[] b) {
       return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
    }

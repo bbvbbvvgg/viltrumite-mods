@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -52,6 +53,8 @@ public class WishScreen extends Screen {
    private float scroll;
    private float scrollO;
    private float scrollTarget;
+   private float renderedScroll;
+   private Button codexButton;
    private float echo;
    private float echoO;
    private int age;
@@ -74,7 +77,9 @@ public class WishScreen extends Screen {
    protected void init() {
       this.layout = new WishLayout(this.width, this.height, this.wishes.size());
       this.scrollTarget = this.layout.clampScroll(this.scrollTarget);
-      this.scroll = this.scrollO = this.layout.clampScroll(this.scroll);
+      this.renderedScroll = this.scroll = this.scrollO = this.layout.clampScroll(this.scroll);
+      this.codexButton = this.addWidget(Button.builder(Component.translatable("codex.viltrumitecore.gui.open"),
+         button -> this.openCodex()).bounds(CODEX_X, CODEX_Y, CODEX_SIZE, CODEX_SIZE).build());
       if (this.age == 0) {
          play(WishSounds.OPEN, 1.0F, 0.8F);
       }
@@ -135,7 +140,7 @@ public class WishScreen extends Screen {
       WishLayout l = this.layout;
       float a = this.fade(partial);
       float time = this.age + partial;
-      float scroll = Mth.lerp(partial, this.scrollO, this.scroll);
+      float scroll = this.renderedScroll = Mth.lerp(partial, this.scrollO, this.scroll);
       int hovered = this.closing < 0 ? l.rowAt(mouseX, mouseY, scroll) : -1;
       // frame-rate independent hover glow (half-way in ~0.1 s)
       float k = 1 - (float)Math.pow(0.5, Math.max(0, Minecraft.getInstance().getDeltaFrameTime()) * 2.0);
@@ -208,9 +213,12 @@ public class WishScreen extends Screen {
       float e = Mth.lerp(partial, this.echoO, this.echo);
       Component echoText = this.selected >= 0 ? Component.translatable(this.wishes.get(this.selected).echoKey())
          : Component.translatable("gui.viltrumitecore.wish.hint");
-      float echoAlpha = this.selected >= 0 ? e : 0.55F * (1 - e);
+      float echoAlpha = this.selected >= 0 ? e : 0.9F * (1 - e);
       if (echoAlpha * a * 255 > 5) {
          String line = this.font.plainSubstrByWidth(echoText.getString(), this.width - 2 * WishLayout.MARGIN);
+         // Own opaque backing: the world HUD can be visible through the atmospheric veil.
+         int half = this.font.width(line) / 2 + 5;
+         g.fill(this.width / 2 - half, l.echoY - 2, this.width / 2 + half, l.echoY + 10, argb(235 * a, 0x080B16));
          g.drawCenteredString(this.font, Component.literal(line).withStyle(s -> s.withItalic(this.selected >= 0)), this.width / 2, l.echoY,
             argb(255 * echoAlpha * a, this.selected >= 0 ? 0xE9D7A8 : 0x9A9AAE));
       }
@@ -222,7 +230,8 @@ public class WishScreen extends Screen {
       this.drawButton(g, l.cancelX, l.buttonY, l.buttonW, Component.translatable("gui.viltrumitecore.wish.cancel"), this.closing < 0,
          this.closing < 0 && l.overCancel(mouseX, mouseY), false, a, time);
 
-      boolean codexHot = this.closing < 0 && !this.sent && overCodex(mouseX, mouseY);
+      this.codexButton.active = this.closing < 0 && !this.sent;
+      boolean codexHot = this.codexButton.active && (overCodex(mouseX, mouseY) || this.getFocused() == this.codexButton);
       this.drawCodexButton(g, codexHot, a, time);
 
       if (tooltipWish != null && a > 0.9F) {
@@ -339,10 +348,11 @@ public class WishScreen extends Screen {
       }
       WishLayout l = this.layout;
       if (!this.sent && overCodex(mouseX, mouseY) && this.minecraft != null) {
-         this.minecraft.setScreen(new CodexScreen(this));
+         this.openCodex();
          return true;
       }
-      int row = l.rowAt(mouseX, mouseY, this.scroll);
+      this.setFocused(null);
+      int row = l.rowAt(mouseX, mouseY, this.renderedScroll);
       if (row >= 0) {
          this.select(row);
          return true;
@@ -367,11 +377,22 @@ public class WishScreen extends Screen {
    @Override
    public boolean keyPressed(int key, int scanCode, int modifiers) {
       if (this.closing < 0) {
+         if (key == GLFW.GLFW_KEY_TAB && !this.sent) {
+            this.setFocused(this.getFocused() == this.codexButton ? null : this.codexButton);
+            return true;
+         }
+         if (this.getFocused() == this.codexButton &&
+            (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
+            this.openCodex();
+            return true;
+         }
          if (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_S) {
+            this.setFocused(null);
             this.select(this.selected < 0 ? 0 : Math.min(this.wishes.size() - 1, this.selected + 1));
             return true;
          }
          if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_W) {
+            this.setFocused(null);
             this.select(this.selected < 0 ? 0 : Math.max(0, this.selected - 1));
             return true;
          }
@@ -381,6 +402,12 @@ public class WishScreen extends Screen {
          }
       }
       return super.keyPressed(key, scanCode, modifiers);
+   }
+
+   private void openCodex() {
+      if (this.closing < 0 && !this.sent && this.minecraft != null) {
+         this.minecraft.setScreen(new CodexScreen(this));
+      }
    }
 
    private void select(int index) {

@@ -39,8 +39,14 @@ class HudLabelsTest {
       assertEquals("MMB", KeyLabels.english("key.mouse.middle"));
       assertEquals("M4", KeyLabels.english("key.mouse.4"));
       assertEquals("SPACE", KeyLabels.english("key.keyboard.space"));
-      assertEquals("SHIFT", KeyLabels.english("key.keyboard.left.shift"));
-      assertEquals("ENTER", KeyLabels.english("key.keyboard.keypad.enter"));
+      assertEquals("LSH", KeyLabels.english("key.keyboard.left.shift"));
+      assertEquals("RSH", KeyLabels.english("key.keyboard.right.shift"));
+      assertEquals("LCTL", KeyLabels.english("key.keyboard.left.control"));
+      assertEquals("RCTL", KeyLabels.english("key.keyboard.right.control"));
+      assertEquals("LALT", KeyLabels.english("key.keyboard.left.alt"));
+      assertEquals("RALT", KeyLabels.english("key.keyboard.right.alt"));
+      assertEquals("ENTER", KeyLabels.english("key.keyboard.enter"));
+      assertEquals("NENT", KeyLabels.english("key.keyboard.keypad.enter"));
       assertEquals("INS", KeyLabels.english("key.keyboard.insert"));
       assertEquals("PGUP", KeyLabels.english("key.keyboard.page.up"));
       assertEquals("`", KeyLabels.english("key.keyboard.grave.accent"));

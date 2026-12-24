@@ -22,13 +22,14 @@ public final class HeroChoiceLayout {
    }
 
    /** Top-left of a hero button and of its head preview. */
-   public record Cell(int x, int y) {
+   public record Cell(int x, int y, int head, int rise) {
+      public Cell(int x, int y) { this(x, y, HEAD, HEAD_RISE); }
       public int headX() {
-         return x + BUTTON_W / 2 - HEAD / 2;
+         return x + BUTTON_W / 2 - head / 2;
       }
 
       public int headY() {
-         return y - HEAD_RISE;
+         return y - rise;
       }
    }
 
@@ -49,16 +50,28 @@ public final class HeroChoiceLayout {
       int rows = (count + columns - 1) / columns;
       int centerX = width / 2;
       int centerY = height / 2;
-      int firstButtonY = centerY - 20 - (rows - 1) * ROW_STEP / 2;
+      int rise = HEAD_RISE;
+      int head = HEAD;
+      int rowStep = ROW_STEP;
+      int firstButtonY = centerY - 20 - (rows - 1) * rowStep / 2;
+      if (firstButtonY - rise - 12 < 0 || firstButtonY + (rows - 1) * rowStep + 46 > height) {
+         // Reserve title and bottom button. Shrink only preview geometry, never the active buttons.
+         int available = height - 12 - (rows * BUTTON_H) - 6 - BUTTON_H - 8;
+         rise = Math.max(12, Math.min(HEAD_RISE, available / rows - 3));
+         head = rise - 4;
+         rowStep = rise + BUTTON_H + 3;
+         int total = 12 + rise + (rows - 1) * rowStep + BUTTON_H + 6 + BUTTON_H;
+         firstButtonY = Math.max(12 + rise, (height - total) / 2 + 12 + rise);
+      }
       List<Cell> heroes = new ArrayList<>(count);
       for (int index = 0; index < count; index++) {
          int row = index / columns;
          int inRow = Math.min(columns, count - row * columns);
          int rowWidth = inRow * BUTTON_W + (inRow - 1) * GAP;
-         heroes.add(new Cell(centerX - rowWidth / 2 + (index % columns) * (BUTTON_W + GAP), firstButtonY + row * ROW_STEP));
+         heroes.add(new Cell(centerX - rowWidth / 2 + (index % columns) * (BUTTON_W + GAP), firstButtonY + row * rowStep, head, rise));
       }
-      int lastButtonY = firstButtonY + (rows - 1) * ROW_STEP;
-      return new Layout(List.copyOf(heroes), firstButtonY - HEAD_RISE - 12, centerX - BUTTON_W / 2,
+      int lastButtonY = firstButtonY + (rows - 1) * rowStep;
+      return new Layout(List.copyOf(heroes), firstButtonY - rise - 12, centerX - BUTTON_W / 2,
          lastButtonY + BUTTON_H + 6, columns);
    }
 }

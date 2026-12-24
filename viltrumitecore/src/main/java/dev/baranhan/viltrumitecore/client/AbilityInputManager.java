@@ -34,7 +34,7 @@ public class AbilityInputManager {
       abilityKey5 = new KeyMapping("key.viltrumitecore.ability_5", 66, "category.viltrumitecore.keys");
       abilityKey6 = new KeyMapping("key.viltrumitecore.ability_6", 78, "category.viltrumitecore.keys");
       abilityMenuKey = new KeyMapping("key.viltrumitecore.ability_menu", 75, "category.viltrumitecore.keys");
-      dashboardKey = new KeyMapping("key.viltrumitecore.dashboard", 80, "category.viltrumitecore.keys");
+      dashboardKey = new KeyMapping("key.viltrumitecore.dashboard", org.lwjgl.glfw.GLFW.GLFW_KEY_J, "category.viltrumitecore.keys");
       abilitySwapKey = new KeyMapping("key.viltrumitecore.ability_swap", 342, "category.viltrumitecore.keys");
       event.register(abilityKey1);
       event.register(abilityKey2);

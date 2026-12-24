@@ -17,6 +17,7 @@ public class RaceSelectionScreen extends Screen {
    private static final ResourceLocation IRON_MAN_SKIN = new ResourceLocation("viltrumitecore", "textures/entity/hero/ironman.png");
    private static final ResourceLocation DIO_SKIN = new ResourceLocation("viltrumitecore", "textures/entity/hero/dio.png");
    /** Every hero Od Lagna can grant, in wish order ({@link HeroChoices}). */
+   private boolean submitted;
    private final HeroId[] heroes = HeroChoices.heroes().toArray(new HeroId[0]);
    private HeroChoiceLayout.Layout layout = HeroChoiceLayout.of(0, 0, this.heroes.length);
 
@@ -46,6 +47,7 @@ public class RaceSelectionScreen extends Screen {
    }
 
    private void sendHeroChoice(HeroId id) {
+      this.submitted = true;
       CoreMessages.sendToServer(new HeroChoiceC2SPacket(id.key()));
    }
 
@@ -57,7 +59,7 @@ public class RaceSelectionScreen extends Screen {
       // Head previews above each hero button (HeroHeadPreviews: registered 3D heads, else the flat skin face).
       for (int index = 0; index < this.heroes.length; index++) {
          HeroChoiceLayout.Cell cell = this.layout.heroes().get(index);
-         HeroHeadPreviews.draw(this.heroes[index], guiGraphics, cell.headX(), cell.headY(), HeroChoiceLayout.HEAD, partialTick, skin(this.heroes[index]));
+         HeroHeadPreviews.draw(this.heroes[index], guiGraphics, cell.headX(), cell.headY(), cell.head(), partialTick, skin(this.heroes[index]));
       }
    }
 
@@ -72,7 +74,16 @@ public class RaceSelectionScreen extends Screen {
    }
 
    public boolean shouldCloseOnEsc() {
-      return false;
+      return true;
+   }
+
+   @Override
+   public void onClose() {
+      if (!this.submitted) {
+         this.submitted = true;
+         CoreMessages.sendToServer(new HeroChoiceC2SPacket(HeroChoiceC2SPacket.CANCEL));
+      }
+      super.onClose();
    }
 
    public boolean isPauseScreen() {

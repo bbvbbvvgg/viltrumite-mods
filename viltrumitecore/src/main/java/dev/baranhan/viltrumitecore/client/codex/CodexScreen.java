@@ -61,6 +61,10 @@ public class CodexScreen extends Screen {
    private final float[] listScroll = new float[Category.values().length];
    private final float[] listTarget = new float[Category.values().length];
    private final float[] listScrollO = new float[Category.values().length];
+   private final float[] drawnListScroll = new float[Category.values().length];
+   private int drawnTab = -1;
+   private int drawnTextTop;
+   private List<Placed> drawnPlaced = List.of();
    private final Map<String, Integer> heroAccents = new HashMap<>();
    private CodexLayout layout;
    private InteractionCatalog catalog = InteractionCatalog.missing();
@@ -111,7 +115,7 @@ public class CodexScreen extends Screen {
       this.rebuildItems();
       for (int i = 0; i < this.tabs.length; i++) {
          this.listTarget[i] = this.clampList(i, this.listTarget[i]);
-         this.listScroll[i] = this.listScrollO[i] = this.clampList(i, this.listScroll[i]);
+         this.drawnListScroll[i] = this.listScroll[i] = this.listScrollO[i] = this.clampList(i, this.listScroll[i]);
       }
       this.builtFor = "";
    }
@@ -260,7 +264,9 @@ public class CodexScreen extends Screen {
       CodexLayout l = this.layout;
       List<Item> list = this.items.get(this.tab);
       g.fill(l.listX - 2, l.bodyTop - 2, l.listX + l.listW + 2, l.bodyBottom + 2, argb(0x70 * a, 0x05070E));
-      float scroll = Mth.lerp(partial, this.listScrollO[this.tab], this.listScroll[this.tab]);
+      float scroll = this.drawnListScroll[this.tab] = Mth.lerp(partial, this.listScrollO[this.tab], this.listScroll[this.tab]);
+      this.drawnTab = this.tab;
+      this.drawnPlaced = List.of();
       int hovered = this.closing < 0 ? l.rowAt(mouseX, mouseY, scroll, list.size()) : -1;
       if (list.isEmpty()) {
          String msg = this.font.plainSubstrByWidth(I18n.get(CodexEntry.gui("empty")), l.listW - 8);
@@ -391,6 +397,8 @@ public class CodexScreen extends Screen {
       List<Component> tooltip = null;
       g.enableScissor(l.detailX, l.textTop, l.detailX + l.detailW, l.bodyBottom);
       int top = l.textTop - Math.round(scroll) + slide;
+      this.drawnTextTop = top;
+      this.drawnPlaced = this.placed;
       boolean inText = l.overText(mouseX, mouseY) && this.closing < 0;
       for (Placed p : this.placed) {
          int y = top + p.y();
@@ -666,7 +674,7 @@ public class CodexScreen extends Screen {
          b.text(I18n.get(CodexEntry.gui("keys.menu"), menu), TEXT);
       }
       String swap = KeyLabels.shortName(AbilityInputManager.abilitySwapKey);
-      if (!swap.isEmpty()) {
+      if (!swap.isEmpty() && hero.allowsAbilityPages(this.minecraft.player)) {
          b.text(I18n.get(CodexEntry.gui("keys.swap"), swap), TEXT);
       }
    }
@@ -980,14 +988,14 @@ public class CodexScreen extends Screen {
          this.switchTab(t);
          return true;
       }
-      int row = l.rowAt(mouseX, mouseY, this.listScroll[this.tab], this.items.get(this.tab).size());
+      int row = this.drawnTab == this.tab ? l.rowAt(mouseX, mouseY, this.drawnListScroll[this.tab], this.items.get(this.tab).size()) : -1;
       if (row >= 0) {
          this.show(this.tab, row);
          return true;
       }
-      if (l.overText(mouseX, mouseY)) {
-         int top = l.textTop - Math.round(this.textScroll);
-         for (Placed p : this.placed) {
+      if (this.drawnTab == this.tab && this.drawnPlaced == this.placed && l.overText(mouseX, mouseY)) {
+         int top = this.drawnTextTop;
+         for (Placed p : this.drawnPlaced) {
             int x = l.detailX + 4 + p.x();
             int y = top + p.y();
             if (p.action() != null && mouseX >= x && mouseX < x + p.w() && mouseY >= y && mouseY < y + p.h()) {

@@ -11,6 +11,8 @@ import net.minecraftforge.network.NetworkEvent;
 
 /** Third-race selection. Appended packet: carries the stable hero id string. */
 public class HeroChoiceC2SPacket {
+   /** Cancel the operator-opened choice without a hero lifecycle or a loadout change. */
+   public static final String CANCEL = "__cancel__";
    private final String heroId;
 
    public HeroChoiceC2SPacket(String heroId) {
@@ -30,6 +32,13 @@ public class HeroChoiceC2SPacket {
       context.enqueueWork(() -> {
          ServerPlayer player = context.getSender();
          if (player == null) {
+            return;
+         }
+
+         if (CANCEL.equals(this.heroId)) {
+            if (player instanceof ViltrumiteCorePlayer corePlayer && !corePlayer.hasChosenRace()) {
+               corePlayer.setChosenRace(true);
+            }
             return;
          }
 

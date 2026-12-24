@@ -77,7 +77,7 @@ public final class WishLayout {
       if (mouseX < this.cardX || mouseX >= this.cardX + this.cardW || mouseY < this.listTop || mouseY >= this.listBottom) {
          return -1;
       }
-      double local = mouseY - this.listTop + scroll;
+      double local = mouseY - this.listTop - Math.round(-scroll);
       int index = (int)Math.floor(local / PITCH);
       if (index < 0 || index >= this.count || local - index * PITCH >= ROW) {
          return -1;

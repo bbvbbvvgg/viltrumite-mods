@@ -51,7 +51,12 @@ public class ViltrumiteDashboardScreen extends Screen {
    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
       guiGraphics.fill(0, 0, this.width, this.height, -1073741824);
       guiGraphics.blit(TEXTURE, this.guiLeft, this.guiTop, 0, 0, 197, 149);
-      guiGraphics.drawCenteredString(this.font, Component.translatable("gui.viltrumitecore.dashboard.soldier"), this.guiLeft + 99, this.guiTop + 5, -22016);
+      if (this.minecraft.player != null) {
+         String key = dev.baranhan.viltrumitecore.hero.HeroRegistry.get(this.minecraft.player).id().key();
+         Component heroName = Component.translatable("codex.viltrumitecore." + key + ".name");
+         guiGraphics.drawCenteredString(this.font, this.font.plainSubstrByWidth(heroName.getString(), 185),
+            this.guiLeft + 99, this.guiTop + 5, -22016);
+      }
       if (this.minecraft.player != null) {
          guiGraphics.drawCenteredString(this.font, this.minecraft.player.getName().getString(), this.guiLeft + 99, this.guiTop + 16, 16777215);
       }
