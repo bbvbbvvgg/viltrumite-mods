@@ -179,4 +179,16 @@ class VenomRulesTest {
       String sound = ru.get(VenomLines.RECOIL_SOUND.fragments().get(0)).getAsString();
       assertFalse(sound.contains("Огонь"), sound);
    }
+   @Test
+   void timedOutZipDoesNotCountAsArrivalAndSilenceDoesNotRecoil() {
+      assertFalse(VenomRules.zipArrived(12.0, VenomRules.ZIP_MAX_TICKS, true, true));
+      assertFalse(VenomRules.zipArrived(2.0, 5, true, true), "blocked Spider line is not reached");
+      assertTrue(VenomRules.zipArrived(1.0, VenomRules.ZIP_MAX_TICKS, false, true), "actually at the anchor");
+      assertTrue(VenomRules.zipArrived(2.0, 5, true, false), "ordinary wall zip settles safely");
+      ResourceLocation bell = new ResourceLocation("minecraft", "block.bell.use");
+      assertFalse(VenomWeakness.loud(bell, 0.0F, 1.0));
+      assertFalse(VenomWeakness.loudDistance(1.0, 0.0F, true));
+      assertTrue(VenomWeakness.loud(bell, 0.25F, 1.0));
+   }
+
 }

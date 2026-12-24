@@ -47,6 +47,8 @@ public final class ThorHands {
          return moveToInventory(inventory, inventory.selected);
       }
 
+      // The physical right hand is the offhand for a left-handed player. No need to
+      // change the selected slot; any empty main-inventory slot is safe, including the hotbar.
       return moveToInventory(inventory, net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND);
    }
 
@@ -64,16 +66,25 @@ public final class ThorHands {
 
    private static boolean moveToInventory(net.minecraft.world.entity.player.Inventory inventory, int from) {
       ItemStack stack = inventory.getItem(from);
-      for (int slot = 9; slot < inventory.items.size(); slot++) {
-         if (inventory.items.get(slot).isEmpty()) {
-            inventory.items.set(slot, stack);
-            inventory.setItem(from, ItemStack.EMPTY);
-            inventory.setChanged();
-            return true;
+      int slot = emptyInventorySlot(inventory.items);
+      if (slot < 0) {
+         return false;
+      }
+      inventory.items.set(slot, stack);
+      inventory.setItem(from, ItemStack.EMPTY);
+      inventory.setChanged();
+      return true;
+   }
+
+   /** Pure: prefer the backpack, then the hotbar (also works for offhand relocation). */
+   static int emptyInventorySlot(java.util.List<ItemStack> items) {
+      for (int step = 0; step < items.size(); step++) {
+         int slot = (9 + step) % items.size();
+         if (items.get(slot).isEmpty()) {
+            return slot;
          }
       }
-
-      return false;
+      return -1;
    }
 
    /** May Mjölnir be in the right hand now? */

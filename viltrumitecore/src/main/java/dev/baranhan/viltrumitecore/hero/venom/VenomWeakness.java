@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * and the boss recoils like a player Venom.
  */
 public final class VenomWeakness {
-   /** Sounds that are loud whatever volume they are played at. */
+   /** Sounds that are loud even below the usual volume threshold, provided audible on the server. */
    static final Set<ResourceLocation> LOUD = Set.of(
       new ResourceLocation("minecraft", "block.bell.use"),
       new ResourceLocation("minecraft", "block.bell.resonate"),
@@ -46,13 +46,13 @@ public final class VenomWeakness {
          return false; // its own voice
       }
       boolean listed = id != null && LOUD.contains(id);
-      double reach = VenomRules.SOUND_RADIUS * Math.max(1.0, Math.min(3.0, volume));
-      return distance <= reach && (listed || volume >= VenomRules.SOUND_MIN_VOLUME);
+      return loudDistance(distance, volume, listed);
    }
 
    /** Pure: the distance rule alone (for a sound already known loud or not). */
    static boolean loudDistance(double distance, float volume, boolean listed) {
-      return distance <= VenomRules.SOUND_RADIUS * Math.max(1.0, Math.min(3.0, volume)) && (listed || volume >= VenomRules.SOUND_MIN_VOLUME);
+      return volume > 0.0F && distance <= VenomRules.SOUND_RADIUS * Math.max(1.0, Math.min(3.0, volume))
+         && (listed || volume >= VenomRules.SOUND_MIN_VOLUME);
    }
 
    static void burnt(ServerPlayer player, VenomState state) {

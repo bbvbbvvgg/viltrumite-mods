@@ -74,6 +74,11 @@ public final class RedHulkAbilities {
 
    /** Pure: the slot is grey on cooldown, and the heat abilities also while the heat is short or overheated. */
    public static boolean slotGrey(RedHulkAbility a, int cooldown, int flags) {
+      // The active move's accepted second press takes precedence over its launch cooldown.
+      if (a == RedHulkAbility.LEAP && RedHulkFlags.has(flags, RedHulkFlags.DIVE_RECAST)
+         || a == RedHulkAbility.BLAST && RedHulkFlags.has(flags, RedHulkFlags.BLAST_RECAST)) {
+         return false;
+      }
       if (cooldown > 0) {
          return true;
       }

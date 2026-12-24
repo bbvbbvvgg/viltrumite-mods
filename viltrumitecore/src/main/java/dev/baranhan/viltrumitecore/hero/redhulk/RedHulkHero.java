@@ -551,6 +551,8 @@ public final class RedHulkHero implements HeroDefinition {
       flags = RedHulkFlags.set(flags, RedHulkFlags.ULT_READY, RedHulkRules.canUlt(state.heat, state.overheated()));
       flags = RedHulkFlags.set(flags, RedHulkFlags.BEAM, state.is(RedHulkMove.BLAST) && state.elapsed >= RedHulkRules.BLAST_FIRE_START
          && state.elapsed <= RedHulkRules.BLAST_FIRE_END);
+      flags = RedHulkFlags.set(flags, RedHulkFlags.DIVE_RECAST, RedHulkRules.canDive(state.move, state.elapsed, state.leapDive));
+      flags = RedHulkFlags.set(flags, RedHulkFlags.BLAST_RECAST, RedHulkRules.canCancelBlast(state.move, state.elapsed));
       RedHulkMove move = state.move;
       return new HeroPublicSnapshot(HeroId.RED_HULK, move == null ? -1 : move.ordinal(), state.elapsed, move == null ? 0 : move.length,
          0, false, state.overheat, RedHulkRules.OVERHEAT_TICKS, false, false, 0, 0, state.heldId, new int[HeroPublicSnapshot.COOLDOWN_COUNT],

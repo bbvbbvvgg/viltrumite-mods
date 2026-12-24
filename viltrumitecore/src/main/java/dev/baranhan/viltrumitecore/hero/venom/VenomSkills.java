@@ -264,8 +264,9 @@ public final class VenomSkills {
          return;
       }
       Vec3 d = target.subtract(player.position());
-      if (d.length() < 1.3 || state.elapsed >= VenomRules.ZIP_MAX_TICKS || state.elapsed > 3 && player.horizontalCollision && d.length() < 3.0) {
-         finishZip(player, state, true);
+      boolean arrived = VenomRules.zipArrived(d.length(), state.elapsed, player.horizontalCollision, state.webSpiderId >= 0);
+      if (arrived || state.elapsed >= VenomRules.ZIP_MAX_TICKS) {
+         finishZip(player, state, arrived);
          return;
       }
       Vec3 v = d.normalize().scale(Math.min(VenomRules.ZIP_SPEED, d.length()));

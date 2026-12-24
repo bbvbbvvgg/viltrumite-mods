@@ -18,6 +18,9 @@ public final class RedHulkFlags {
    public static final int ULT_READY = 6;
    /** Heat Blast firing window (beam on). */
    public static final int BEAM = 7;
+   /** A second key press is accepted despite the launch cooldown. */
+   public static final int DIVE_RECAST = 8;
+   public static final int BLAST_RECAST = 9;
 
    private RedHulkFlags() {
    }

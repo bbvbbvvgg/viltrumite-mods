@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.UseAnim;
@@ -47,7 +48,9 @@ public final class CaptainUse {
       if (stack.getItem() instanceof TieredItem) {
          return aimsAtBlock || stack.getUseAnimation() != UseAnim.NONE; // swords block; tools strip / till / path
       }
-      return true;
+      // Base Item has only its food use in vanilla. An inert ingredient (stick, etc.) must not
+      // steal a hero's guard/grab, while custom item subclasses keep conservative vanilla priority.
+      return stack.getItem().getClass() != Item.class || stack.isEdible() || stack.getUseAnimation() != UseAnim.NONE;
    }
 
    /** Does vanilla (item / block / entity) own this right click instead of the shield? */

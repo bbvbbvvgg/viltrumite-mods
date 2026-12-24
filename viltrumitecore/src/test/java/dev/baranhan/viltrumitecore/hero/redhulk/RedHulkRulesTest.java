@@ -234,4 +234,23 @@ class RedHulkRulesTest {
       }
       assertFalse(RedHulkAbilities.owns("thor:wrath"));
    }
+   @Test
+   void acceptedRecastLightsTheIconWithoutClearingItsCooldown() {
+      RedHulkState state = new RedHulkState();
+      state.cooldowns[RedHulkRules.CD_LEAP] = 100;
+      state.start(RedHulkMove.LEAP_AIR);
+      state.elapsed = 4;
+      assertTrue(RedHulkAbilities.slotGrey(RedHulkAbility.LEAP, 100, RedHulkHero.compose(state).heroFlags()));
+      state.elapsed = 5;
+      assertFalse(RedHulkAbilities.slotGrey(RedHulkAbility.LEAP, 100, RedHulkHero.compose(state).heroFlags()));
+      state.leapDive = true;
+      assertTrue(RedHulkAbilities.slotGrey(RedHulkAbility.LEAP, 100, RedHulkHero.compose(state).heroFlags()));
+      state.start(RedHulkMove.BLAST);
+      state.elapsed = RedHulkRules.BLAST_FIRE_START;
+      state.cooldowns[RedHulkRules.CD_BLAST] = 100;
+      assertFalse(RedHulkAbilities.slotGrey(RedHulkAbility.BLAST, 100, RedHulkHero.compose(state).heroFlags()));
+      state.elapsed = RedHulkRules.BLAST_FIRE_END;
+      assertTrue(RedHulkAbilities.slotGrey(RedHulkAbility.BLAST, 100, RedHulkHero.compose(state).heroFlags()));
+   }
+
 }

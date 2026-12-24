@@ -91,7 +91,9 @@ public final class ThorAbilities {
    }
 
    static boolean slotGrey(@Nullable HeroPublicSnapshot snapshot, ThorInput input) {
-      return !ThorControls.anyAuthored(input) || snapshot == null || snapshot.actionBusy() || ThorCooldowns.recharging(snapshot.cooldowns(), input);
+      return !ThorControls.anyAuthored(input) || snapshot == null || snapshot.actionBusy()
+         || input == ThorInput.MOBILITY && ThorFlags.hammer(snapshot.heroFlags()) != HammerState.THROWN
+         || ThorCooldowns.recharging(snapshot.cooldowns(), input);
    }
 
    public static String[] defaultLoadout() {

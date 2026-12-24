@@ -271,6 +271,15 @@ public final class RedHulkRules {
       return !overheated && heat >= BLAST_MIN_HEAT;
    }
 
+   /** Same recast windows used by the server input and the action-ready HUD bits. */
+   static boolean canDive(RedHulkMove move, int elapsed, boolean alreadyDived) {
+      return move == RedHulkMove.LEAP_AIR && !alreadyDived && elapsed > 4;
+   }
+
+   static boolean canCancelBlast(RedHulkMove move, int elapsed) {
+      return move == RedHulkMove.BLAST && elapsed >= BLAST_FIRE_START && elapsed < BLAST_FIRE_END;
+   }
+
    public static boolean canUlt(int heat, boolean overheated) {
       return !overheated && heat >= ULT_MIN_HEAT;
    }

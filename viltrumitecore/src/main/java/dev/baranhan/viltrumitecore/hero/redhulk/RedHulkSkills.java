@@ -35,7 +35,7 @@ public final class RedHulkSkills {
       state.idle = 0;
       // second presses inside the move they started
       if (ability == RedHulkAbility.LEAP && state.is(RedHulkMove.LEAP_AIR)) {
-         if (!state.leapDive && state.elapsed > 4) {
+         if (RedHulkRules.canDive(state.move, state.elapsed, state.leapDive)) {
             state.leapDive = true;
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x * 0.5, RedHulkRules.LEAP_DIVE, v.z * 0.5);
@@ -44,8 +44,7 @@ public final class RedHulkSkills {
          }
          return;
       }
-      if (ability == RedHulkAbility.BLAST && state.is(RedHulkMove.BLAST) && state.elapsed >= RedHulkRules.BLAST_FIRE_START
-         && state.elapsed < RedHulkRules.BLAST_FIRE_END) {
+      if (ability == RedHulkAbility.BLAST && RedHulkRules.canCancelBlast(state.move, state.elapsed)) {
          state.elapsed = RedHulkRules.BLAST_FIRE_END; // close the beam early, go to the recovery
          return;
       }
@@ -228,7 +227,8 @@ public final class RedHulkSkills {
       AABB box = player.getBoundingBox().inflate(RedHulkRules.CLAP_REACH);
       for (Projectile p : player.level().getEntitiesOfClass(Projectile.class, box, p -> p.getOwner() != player)) {
          Vec3 d = p.position().subtract(player.getEyePosition());
-         if (d.length() <= RedHulkRules.CLAP_REACH && RedHulkTargets.flat(d).dot(flat) > Math.cos(Math.toRadians(RedHulkRules.CLAP_ARC / 2))) {
+         if (d.length() <= RedHulkRules.CLAP_REACH && RedHulkTargets.flat(d).dot(flat) > Math.cos(Math.toRadians(RedHulkRules.CLAP_ARC / 2))
+            && RedHulkTargets.visible(player.level(), player.getEyePosition(), p.getBoundingBox().getCenter())) {
             p.setDeltaMovement(flat.scale(Math.max(0.6, p.getDeltaMovement().length())).add(0, 0.1, 0));
             p.hurtMarked = true;
          }

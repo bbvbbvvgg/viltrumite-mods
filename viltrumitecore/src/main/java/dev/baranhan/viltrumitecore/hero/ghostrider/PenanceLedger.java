@@ -2,6 +2,7 @@ package dev.baranhan.viltrumitecore.hero.ghostrider;
 
 import dev.baranhan.viltrumitecore.entity.Bystander;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -28,8 +29,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class PenanceLedger extends SavedData {
    private static final String DATA = "viltrumitecore_penance";
-   /** Entries of mobs are dropped when they die; players' entries are kept. Hard cap against unbounded growth. */
-   private static final int MAX_ENTRIES = 4096;
+   /** Mob deeds are bounded separately; players' deeds must not be lost to transient mobs. */
+   static final int MAX_MOB_ENTRIES = 4096;
 
    /** One soul's record. */
    public record Deeds(int playerKills, int innocentKills, float harm) {
@@ -50,7 +51,9 @@ public final class PenanceLedger extends SavedData {
       float harm;
    }
 
-   private final Map<UUID, Entry> entries = new HashMap<>();
+   // Old saves lack a soul-kind marker. Keep those unknown UUIDs safe until the entity is seen and classified.
+   private final Map<UUID, Entry> persistent = new HashMap<>();
+   private final Map<UUID, Entry> mobs = new LinkedHashMap<>(16, 0.75F, true);
 
    public PenanceLedger() {
    }
@@ -67,7 +70,14 @@ public final class PenanceLedger extends SavedData {
          e.playerKills = c.getInt("Players");
          e.innocentKills = c.getInt("Innocents");
          e.harm = c.getFloat("Harm");
-         ledger.entries.put(c.getUUID("Id"), e);
+         // Never evict an unidentified entry from a pre-fix world: it may belong to an offline player.
+         UUID id = c.getUUID("Id");
+         if (!c.contains("Persistent", Tag.TAG_BYTE) || c.getBoolean("Persistent")) {
+            ledger.persistent.put(id, e);
+         } else {
+            ledger.mobs.put(id, e);
+            ledger.trimMobs();
+         }
       }
       return ledger;
    }
@@ -75,16 +85,22 @@ public final class PenanceLedger extends SavedData {
    @Override
    public CompoundTag save(CompoundTag tag) {
       ListTag list = new ListTag();
-      for (Map.Entry<UUID, Entry> en : this.entries.entrySet()) {
+      saveEntries(list, this.persistent, true);
+      saveEntries(list, this.mobs, false);
+      tag.put("Souls", list);
+      return tag;
+   }
+
+   private static void saveEntries(ListTag list, Map<UUID, Entry> entries, boolean keep) {
+      for (Map.Entry<UUID, Entry> en : entries.entrySet()) {
          CompoundTag c = new CompoundTag();
          c.putUUID("Id", en.getKey());
          c.putInt("Players", en.getValue().playerKills);
          c.putInt("Innocents", en.getValue().innocentKills);
          c.putFloat("Harm", en.getValue().harm);
+         c.putBoolean("Persistent", keep);
          list.add(c);
       }
-      tag.put("Souls", list);
-      return tag;
    }
 
    @Nullable
@@ -101,11 +117,35 @@ public final class PenanceLedger extends SavedData {
       return e instanceof AbstractVillager || Bystander.is(e) || e instanceof TamableAnimal pet && pet.isTame() || e instanceof Allay;
    }
 
-   private Entry entry(UUID id) {
-      if (this.entries.size() >= MAX_ENTRIES && !this.entries.containsKey(id)) {
-         this.entries.keySet().stream().findFirst().ifPresent(this.entries::remove);
+   private void trimMobs() {
+      while (this.mobs.size() > MAX_MOB_ENTRIES) {
+         var it = this.mobs.keySet().iterator();
+         it.next();
+         it.remove(); // oldest recently touched mob, never a player
       }
-      return this.entries.computeIfAbsent(id, k -> new Entry());
+   }
+
+   private Entry entry(UUID id, boolean player) {
+      Map<UUID, Entry> target = player ? this.persistent : this.mobs;
+      Map<UUID, Entry> source = player ? this.mobs : this.persistent;
+      Entry old = source.remove(id);
+      Entry result = target.computeIfAbsent(id, k -> old != null ? old : new Entry());
+      this.trimMobs();
+      return result;
+   }
+
+   // Pure storage seam so a world-save regression can fill the journal without spawning thousands of mobs.
+   void addHarm(UUID id, boolean player, float amount) {
+      this.entry(id, player).harm += amount;
+      this.setDirty();
+   }
+
+   Deeds recorded(UUID id) {
+      Entry e = this.persistent.get(id);
+      if (e == null) {
+         e = this.mobs.get(id);
+      }
+      return e == null ? Deeds.NONE : new Deeds(e.playerKills, e.innocentKills, e.harm);
    }
 
    /** Damage dealt (after armor) by {@code attacker} to a player or an innocent. */
@@ -113,9 +153,7 @@ public final class PenanceLedger extends SavedData {
       if (attacker == victim || amount <= 0.0F || !(victim instanceof Player || innocent(victim))) {
          return;
       }
-      Entry e = this.entry(attacker.getUUID());
-      e.harm += Math.min(amount, Math.max(0.0F, victim.getHealth()));
-      this.setDirty();
+      this.addHarm(attacker.getUUID(), attacker instanceof Player, Math.min(amount, Math.max(0.0F, victim.getHealth())));
    }
 
    /** A death: count the killer's kill (players' own kills of players and villagers are already in their stats). */
@@ -126,7 +164,7 @@ public final class PenanceLedger extends SavedData {
          if (victimPlayer || victimInnocent) {
             boolean inStats = killer instanceof Player && (victimPlayer || statCounted(victim));
             if (!inStats) {
-               Entry e = this.entry(killer.getUUID());
+               Entry e = this.entry(killer.getUUID(), killer instanceof Player);
                if (victimPlayer) {
                   e.playerKills++;
                } else {
@@ -136,8 +174,12 @@ public final class PenanceLedger extends SavedData {
             }
          }
       }
-      if (!(victim instanceof Player) && this.entries.remove(victim.getUUID()) != null) {
-         this.setDirty();
+      if (!(victim instanceof Player)) {
+         boolean removed = this.mobs.remove(victim.getUUID()) != null;
+         removed |= this.persistent.remove(victim.getUUID()) != null;
+         if (removed) {
+            this.setDirty();
+         }
       }
    }
 
@@ -150,10 +192,10 @@ public final class PenanceLedger extends SavedData {
 
    /** Everything known about {@code soul}: the journal plus, for a player, his statistics. */
    public Deeds deeds(LivingEntity soul) {
-      Entry e = this.entries.get(soul.getUUID());
-      int players = e == null ? 0 : e.playerKills;
-      int innocents = e == null ? 0 : e.innocentKills;
-      float harm = e == null ? 0.0F : e.harm;
+      Deeds recorded = this.recorded(soul.getUUID());
+      int players = recorded.playerKills();
+      int innocents = recorded.innocentKills();
+      float harm = recorded.harm();
       if (soul instanceof ServerPlayer player) {
          var stats = player.getStats();
          players += stats.getValue(Stats.CUSTOM.get(Stats.PLAYER_KILLS));

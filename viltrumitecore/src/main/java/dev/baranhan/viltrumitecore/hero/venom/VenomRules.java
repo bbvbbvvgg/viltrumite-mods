@@ -177,6 +177,11 @@ public final class VenomRules {
       return Math.max(0.0F, fallDistance - 40.0F) * 0.5F;
    }
 
+   /** A timeout is not arrival. Wall contact can settle an ordinary zip but must not cut a remote Spider line. */
+   static boolean zipArrived(double distance, int elapsed, boolean horizontalCollision, boolean spiderLine) {
+      return distance < 1.3 || !spiderLine && elapsed > 3 && horizontalCollision && distance < 3.0;
+   }
+
    /** Pure: hunger after a gain, clamped. */
    public static int feed(int hunger, int gain) {
       return Mth.clamp(hunger + gain, 0, HUNGER_MAX);

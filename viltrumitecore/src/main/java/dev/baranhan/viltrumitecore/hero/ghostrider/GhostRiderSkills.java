@@ -127,27 +127,28 @@ public final class GhostRiderSkills {
          }
          return;
       }
-      if (parked != null) {
+      // A replacement is transactional: retain the parked bike if the new spot is blocked
+      // or Forge refuses the new entity. Only after a successful spawn may the old one burn out.
+      if (summon(player, state) && parked != null) {
          parked.burnOut();
       }
-      summon(player, state);
    }
 
-   static void summon(ServerPlayer player, GhostRiderState state) {
+   static boolean summon(ServerPlayer player, GhostRiderState state) {
       Vec3 at = summonSpot(player);
       if (at == null) {
          refuse(player, "message.viltrumitecore.ghost_rider.cycle_blocked");
-         return;
+         return false;
       }
       HellCycleEntity bike = ViltrumiteEntities.HELL_CYCLE.get().create(player.level());
       if (bike == null) {
-         return;
+         return false;
       }
       bike.moveTo(at.x, at.y, at.z, player.getYRot(), 0.0F);
       bike.setOwner(player);
       bike.mountWhenFormed(player);
       if (!player.level().addFreshEntity(bike)) {
-         return;
+         return false;
       }
       state.bikeId = bike.getId();
       state.bikeUuid = bike.getUUID();
@@ -158,6 +159,7 @@ public final class GhostRiderSkills {
       GhostRiderSounds.playAt(player, at, GhostRiderSounds.BIKE_FORM, 0.8F, 1.0F);
       GhostRiderSounds.playAt(player, at, GhostRiderSounds.IGNITION, 0.55F, 1.0F);
       HeroSpeech.ability(player, GhostRiderAbility.CYCLE.id());
+      return true;
    }
 
    /** A free spot for the bike: ahead of him, else beside, else where he stands (on the ground below, never in a wall). */
