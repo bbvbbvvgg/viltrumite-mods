@@ -112,6 +112,36 @@ class SinclairStateTest {
    }
 
    @Test
+   void repeatSlotsReportActualTimingInsteadOfTheOriginalCooldown() {
+      SinclairState s = new SinclairState();
+      s.boltCooldown = 160;
+      s.swapsUsed = 1;
+      s.lastSwapAge = 20;
+      int life = SinclairRules.ASSIST_LIFE;
+      var before = SinclairHero.compose(s, 42, life - 59, false, false);
+      assertTrue(SinclairAbilities.slotGrey(before, SinclairAbilities.SPECTRAL_ASSISTANT));
+      assertTrue(SinclairAbilities.slotGrey(before, SinclairAbilities.VEXING_BOLT));
+      var ready = SinclairHero.compose(s, 42, life - 60, false, true);
+      assertFalse(SinclairAbilities.slotGrey(ready, SinclairAbilities.SPECTRAL_ASSISTANT));
+      assertFalse(SinclairAbilities.slotGrey(ready, SinclairAbilities.VEXING_BOLT));
+      s.swapsUsed = 2;
+      var spent = SinclairHero.compose(s, 42, life - 100, false, false);
+      assertTrue(SinclairAbilities.slotGrey(spent, SinclairAbilities.SPECTRAL_ASSISTANT));
+      assertTrue(SinclairAbilities.slotGrey(spent, SinclairAbilities.VEXING_BOLT));
+      var hexed = SinclairHero.compose(s, 42, life - 100, true, true);
+      assertTrue(SinclairAbilities.slotGrey(hexed, SinclairAbilities.VEXING_BOLT));
+   }
+
+   @Test
+   void captureMustHaveLivingInRangeVolunteerOnTheReadingTick() {
+      int read = SinclairRules.ULT_CARD_TICK;
+      assertTrue(SinclairRules.captureLostBeforeRead(read - 1, false));
+      assertTrue(SinclairRules.captureLostBeforeRead(read, false));
+      assertFalse(SinclairRules.captureLostBeforeRead(read, true));
+      assertFalse(SinclairRules.captureLostBeforeRead(read + 1, false));
+   }
+
+   @Test
    void snapshotLayout() {
       SinclairState s = busy();
       s.reload = 7;

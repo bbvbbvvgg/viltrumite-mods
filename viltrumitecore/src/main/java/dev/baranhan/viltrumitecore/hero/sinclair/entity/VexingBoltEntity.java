@@ -52,9 +52,14 @@ public class VexingBoltEntity extends SinclairProjectile {
       return SinclairRules.BOLT_LIFE;
    }
 
+   /** Shared server admission for the redirect input and its ability-slot state. */
+   public boolean canRedirect() {
+      return this.isAlive() && !this.redirected() && this.age >= SinclairRules.BOLT_REDIRECT_MIN_AGE;
+   }
+
    /** §5.1: turn toward the aim point; once, and not before 4 ticks of flight. */
    public boolean redirect(Vec3 point) {
-      if (this.redirected() || this.age < SinclairRules.BOLT_REDIRECT_MIN_AGE) {
+      if (!this.canRedirect()) {
          return false;
       }
 

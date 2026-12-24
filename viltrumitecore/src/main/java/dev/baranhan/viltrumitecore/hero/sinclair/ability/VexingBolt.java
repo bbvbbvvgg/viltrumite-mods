@@ -35,6 +35,11 @@ public final class VexingBolt {
       SinclairSounds.play(player.level(), player.position().add(0.0, 1.3, 0.0), SinclairSounds.BOLT_CAST, 0.9F, 1.0F);
    }
 
+   public static boolean redirectReady(ServerPlayer player, SinclairState state) {
+      VexingBoltEntity entity = bolt(player, state.boltId);
+      return entity != null && !state.boltRedirected && entity.canRedirect();
+   }
+
    private static void redirect(ServerPlayer player, SinclairState state, VexingBoltEntity bolt) {
       Vec3 point = Stagecraft.aimPoint(player, 64.0);
       if (!bolt.redirect(point)) {

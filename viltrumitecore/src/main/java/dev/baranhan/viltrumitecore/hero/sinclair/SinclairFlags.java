@@ -28,6 +28,8 @@ public final class SinclairFlags {
    public static final int FALLBACK = 8;
    /** The server's cinematic switch is on: clients stage the act cameras ({@code /sinclair cinematic}). */
    public static final int STAGE_CAMERA = 9;
+   public static final int ASSIST_SWAP_READY = 10;
+   public static final int BOLT_REDIRECT_READY = 11;
 
    public static final int COOLDOWN_BOLT = 0;
    public static final int COOLDOWN_ASSIST = 1;

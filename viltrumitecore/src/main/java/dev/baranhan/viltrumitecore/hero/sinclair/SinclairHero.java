@@ -287,7 +287,9 @@ public final class SinclairHero implements HeroDefinition {
 
       int assistantId = -1;
       int assistLeft = 0;
+      boolean boltRedirectReady = false;
       if (player instanceof ServerPlayer server) {
+         boltRedirectReady = VexingBolt.redirectReady(server, state);
          var assistant = Stagecraft.onStage(server, state);
          if (assistant != null) {
             assistantId = assistant.getId();
@@ -295,11 +297,15 @@ public final class SinclairHero implements HeroDefinition {
          }
       }
 
-      return compose(state, assistantId, assistLeft, HexMarks.hexed(player));
+      return compose(state, assistantId, assistLeft, HexMarks.hexed(player), boltRedirectReady);
    }
 
    /** Pure wire composer (tested): see {@link SinclairFlags} for the layout. */
    static HeroPublicSnapshot compose(SinclairState state, int assistantId, int assistLeft, boolean hexed) {
+      return compose(state, assistantId, assistLeft, hexed, false);
+   }
+
+   static HeroPublicSnapshot compose(SinclairState state, int assistantId, int assistLeft, boolean hexed, boolean boltRedirectReady) {
       int[] cooldowns = new int[HeroPublicSnapshot.COOLDOWN_COUNT];
       cooldowns[SinclairFlags.COOLDOWN_BOLT] = state.boltCooldown;
       cooldowns[SinclairFlags.COOLDOWN_ASSIST] = state.assistCooldown;
@@ -310,6 +316,10 @@ public final class SinclairHero implements HeroDefinition {
       int flags = 0;
       flags = SinclairFlags.with(flags, SinclairFlags.VEIL, state.veil > 0);
       flags = SinclairFlags.with(flags, SinclairFlags.ASSIST_ON_STAGE, assistantId >= 0);
+      int assistantAge = SinclairRules.ASSIST_LIFE - assistLeft;
+      flags = SinclairFlags.with(flags, SinclairFlags.ASSIST_SWAP_READY, assistantId >= 0 && !state.busy()
+         && SinclairRules.swapAllowed(state.swapsUsed, assistantAge, assistantAge - state.lastSwapAge));
+      flags = SinclairFlags.with(flags, SinclairFlags.BOLT_REDIRECT_READY, boltRedirectReady);
       flags = SinclairFlags.with(flags, SinclairFlags.TRIGGER_HELD, state.triggerHeld);
       flags = SinclairFlags.with(flags, SinclairFlags.CARD_HELD, state.ult == SinclairState.Ult.WINDOW);
       flags = SinclairFlags.with(flags, SinclairFlags.RELOADING, state.reload > 0);

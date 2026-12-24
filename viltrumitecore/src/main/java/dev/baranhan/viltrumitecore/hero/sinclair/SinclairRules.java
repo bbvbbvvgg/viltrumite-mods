@@ -107,6 +107,11 @@ public final class SinclairRules {
       return BOLT_DAMAGE_MIN + (BOLT_DAMAGE_MAX - BOLT_DAMAGE_MIN) * t;
    }
 
+   /** A disappearing volunteer on the reading tick is still a failed capture. */
+   public static boolean captureLostBeforeRead(int tick, boolean viable) {
+      return tick <= ULT_CARD_TICK && !viable;
+   }
+
    /** §5.2: a swap is allowed by count, the first-swap age and the interval since the last swap. */
    public static boolean swapAllowed(int swapsUsed, int assistantAge, int ticksSinceLastSwap) {
       if (swapsUsed >= SWAP_COUNT || assistantAge < SWAP_FIRST_MIN_AGE) {

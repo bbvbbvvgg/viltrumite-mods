@@ -126,7 +126,8 @@ public final class AudienceParticipation {
    public static void tickMove(ServerPlayer player, SinclairState state) {
       if (state.move == SinclairMove.CAPTURE) {
          LivingEntity target = volunteerEntity(player, state);
-         if (state.moveTick < SinclairRules.ULT_CARD_TICK && (target == null || target.distanceToSqr(player) > SinclairRules.ULT_RANGE * SinclairRules.ULT_RANGE * 2.25)) {
+         boolean viable = target != null && target.distanceToSqr(player) <= SinclairRules.ULT_RANGE * SinclairRules.ULT_RANGE * 2.25;
+         if (SinclairRules.captureLostBeforeRead(state.moveTick, viable)) {
             // The volunteer left before the card came out: no number, no cooldown.
             cancel(state);
             state.clearMove();
@@ -157,8 +158,10 @@ public final class AudienceParticipation {
    public static void onMoveEnd(ServerPlayer player, SinclairState state, SinclairMove move) {
       if (move == SinclairMove.CAPTURE && state.ult == SinclairState.Ult.CAPTURE) {
          if (state.captured == null) {
-            state.captured = SinclairRepertoire.fallback();
-            state.capturedFrom = SinclairRepertoire.Source.FALLBACK;
+            // A real, readable volunteer without an act gets the fallback in read().
+            // Losing the volunteer before reading does not produce a free number.
+            cancel(state);
+            return;
          }
 
          CopyScene copy = CopyScene.tryStart(player, volunteerEntity(player, state));

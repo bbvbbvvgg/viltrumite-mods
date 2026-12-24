@@ -106,6 +106,10 @@ public final class SinclairAbilities {
          return false;
       }
 
+      return slotGrey(snapshot, abilityId);
+   }
+
+   static boolean slotGrey(HeroPublicSnapshot snapshot, String abilityId) {
       int index = cooldownIndex(abilityId);
       int flags = snapshot.heroFlags();
       if (SinclairFlags.has(flags, SinclairFlags.HEXED)) {
@@ -113,7 +117,11 @@ public final class SinclairAbilities {
       }
 
       if (index == SinclairFlags.COOLDOWN_ASSIST && SinclairFlags.has(flags, SinclairFlags.ASSIST_ON_STAGE)) {
-         return snapshot.extraCooldown(SinclairFlags.EXTRA_SWAPS_LEFT) <= 0;
+         return !SinclairFlags.has(flags, SinclairFlags.ASSIST_SWAP_READY);
+      }
+
+      if (index == SinclairFlags.COOLDOWN_BOLT && SinclairFlags.has(flags, SinclairFlags.BOLT_REDIRECT_READY)) {
+         return false;
       }
 
       if (index == SinclairFlags.COOLDOWN_ULT && SinclairFlags.has(flags, SinclairFlags.CARD_HELD)) {

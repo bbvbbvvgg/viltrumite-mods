@@ -211,7 +211,8 @@ public final class ActCardPopup {
       RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
       int ty = y + 6;
-      g.drawString(font, Component.translatable("hud.viltrumitecore.sinclair.card_title"), x + 28, ty, argb(a, SinclairPalette.GOLD), true);
+      g.drawString(font, Component.translatable(fallback ? "copy.viltrumitecore.sinclair.header.fallback" : "hud.viltrumitecore.sinclair.card_title"),
+         x + 28, ty, argb(a, SinclairPalette.GOLD), true);
       ty += 11;
       g.pose().pushPose();
       g.pose().translate(x + 28, ty, 0.0F);
@@ -223,7 +224,8 @@ public final class ActCardPopup {
       g.pose().popPose();
       ty += 16;
       if (from != null) {
-         g.drawString(font, Component.translatable("hud.viltrumitecore.sinclair.card_from", from), x + 10, ty, argb(a, 0xC9B6FF), true);
+         g.drawString(font, fallback ? from : Component.translatable("hud.viltrumitecore.sinclair.card_from", from),
+            x + 10, ty, argb(a, 0xC9B6FF), true);
          ty += 12;
       }
 
