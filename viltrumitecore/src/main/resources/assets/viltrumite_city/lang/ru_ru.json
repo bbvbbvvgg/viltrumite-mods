@@ -39,7 +39,7 @@
   "viltrumitecore.city.cleared.hint": "Город всё ещё включён: улицы снова заполнятся. Чтобы остановить, используйте /city disable.",
   "viltrumitecore.city.reset.nothing": "Восстанавливать нечего: карта в исходном состоянии.",
   "viltrumitecore.city.reset.warn": "Внимание: изменённые блоки (%s, в чанках: %s) вернутся к исходной карте. Всё построенное или разрушенное там будет отменено, жители будут убраны.",
-  "viltrumitecore.city.reset.warn2": "Введите /city reset confirm в течение %s секунд, чтобы начать. Инвентари игроков не затрагиваются.",
+  "viltrumitecore.city.reset.warn2": "Введите /city reset confirm в течение %s секунд, чтобы начать. Инвентари игроков не затрагиваются. Обычные предметы и опыт рядом с восстанавливаемыми блоками могут исчезнуть.",
   "viltrumitecore.city.reset.no_pending": "Нечего подтверждать. Сначала выполните /city reset.",
   "viltrumitecore.city.reset.started": "Восстановление карты началось: блоков: %s, чанков: %s.",
   "viltrumitecore.city.reset.not_running": "Восстановление карты не идёт.",

@@ -25,8 +25,7 @@ import net.minecraft.world.phys.AABB;
  * Puts journaled originals back, a bounded batch per tick: chunk by chunk (loading
  * unloaded chunks one or two at a time), bottom-up inside a chunk, without drops,
  * neighbour updates or journaling. Containers being replaced are emptied first so
- * nothing spills; debris (items, falling blocks, xp, primed TNT) in restored chunks is
- * removed and players inside restored blocks are lifted out. Side effects that still
+ * nothing spills; debris (items, falling blocks, xp) near restored blocks is removed, with primed TNT/falling blocks cleared before they can damage the reset and players inside restored blocks are lifted out. Side effects that still
  * happen (a torch popping, sand settling) are journaled normally and fixed by the next
  * pass; passes repeat until the journal is empty (at most {@link #MAX_PASSES}).
  * Every restored chunk hands its originals to {@link ChangeJournal#settle} until the world
@@ -120,6 +119,7 @@ public final class RestoreQueue {
       if (this.current != null && this.currentMap != null) {
          // the written part may not be on disk yet; the rest goes back to the journal
          this.settleInto.settle(this.current, this.currentMap);
+         this.journal.finishTaken(this.current);
          if (!this.remaining.isEmpty()) {
             this.journal.putBack(this.current, this.remaining);
          }
@@ -202,8 +202,9 @@ public final class RestoreQueue {
          budget -= n;
          this.restoredBlocks += n;
          if (this.cursor >= this.currentEntries.size()) {
-            afterChunk(level, ChangeJournal.chunkX(this.current), ChangeJournal.chunkZ(this.current));
+            afterChunk(level, ChangeJournal.chunkX(this.current), ChangeJournal.chunkZ(this.current), this.currentMap);
             this.settleInto.settle(this.current, this.currentMap);
+            this.journal.finishTaken(this.current);
             this.restoredChunks++;
             this.current = null;
             this.currentEntries = null;
@@ -240,9 +241,28 @@ public final class RestoreQueue {
       }
    }
 
-   private static void afterChunk(ServerLevel level, int cx, int cz) {
+   private static final String PLAYER_DROP = "viltrumitecore_city_player_drop";
+
+   /** Player-tossed items and death drops are not map debris. The entity tag persists with the item. */
+   public static void keepPlayerDrop(ItemEntity item) {
+      item.addTag(PLAYER_DROP);
+   }
+
+   /** A loose item far from a restored block in the same column is not map debris. */
+   static boolean nearChanged(BlockPos pos, it.unimi.dsi.fastutil.longs.LongSet changed) {
+      for (BlockPos around : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) {
+         if (changed.contains(around.asLong())) return true;
+      }
+      return false;
+   }
+
+   private static void afterChunk(ServerLevel level, int cx, int cz, Long2ObjectOpenHashMap<ChangeJournal.Entry> changed) {
       AABB box = new AABB(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 16, level.getMaxBuildHeight(), (cz << 4) + 16);
       for (Entity en : level.getEntities((Entity)null, box, x -> x instanceof ItemEntity || x instanceof FallingBlockEntity || x instanceof ExperienceOrb || x instanceof PrimedTnt)) {
+         if (en instanceof ItemEntity && en.getTags().contains(PLAYER_DROP)) continue;
+         if (en instanceof ItemEntity || en instanceof ExperienceOrb) {
+            if (!nearChanged(en.blockPosition(), changed.keySet())) continue;
+         }
          en.discard();
       }
 

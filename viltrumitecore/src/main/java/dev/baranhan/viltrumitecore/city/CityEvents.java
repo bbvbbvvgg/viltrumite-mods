@@ -130,6 +130,20 @@ public final class CityEvents {
       }
    }
 
+   @SubscribeEvent(priority = EventPriority.LOWEST)
+   public static void onToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+      if (CityManager.of(event.getPlayer().level()) != null) {
+         dev.baranhan.viltrumitecore.city.restore.RestoreQueue.keepPlayerDrop(event.getEntity());
+      }
+   }
+
+   @SubscribeEvent(priority = EventPriority.LOWEST)
+   public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+      if (event.getEntity() instanceof Player && CityManager.of(event.getEntity().level()) != null) {
+         event.getDrops().forEach(dev.baranhan.viltrumitecore.city.restore.RestoreQueue::keepPlayerDrop);
+      }
+   }
+
    @SubscribeEvent
    public static void onCommands(RegisterCommandsEvent event) {
       CityCommands.register(event.getDispatcher());

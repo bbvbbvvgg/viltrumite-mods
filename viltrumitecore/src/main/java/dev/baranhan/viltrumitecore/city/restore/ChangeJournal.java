@@ -45,7 +45,11 @@ public final class ChangeJournal {
 
    private final Long2ObjectOpenHashMap<Long2ObjectOpenHashMap<Entry>> chunks = new Long2ObjectOpenHashMap<>();
    private long size;
-   private boolean dirty;
+   /** Main-thread edit revision; the serial IO worker acknowledges only successful writes. */
+   private long revision;
+   private volatile long writtenRevision;
+   /** Taken chunks stay restart-recoverable until the restore queue settles them. */
+   private final Long2ObjectOpenHashMap<Long2ObjectOpenHashMap<Entry>> inFlight = new Long2ObjectOpenHashMap<>();
    /** Originals of restored chunks whose restored blocks may not be on disk yet. */
    private final Long2ObjectOpenHashMap<Long2ObjectOpenHashMap<Entry>> settling = new Long2ObjectOpenHashMap<>();
    /** World save count at the last restore of each settling chunk. */
@@ -82,7 +86,7 @@ public final class ChangeJournal {
 
       m.put(p, new Entry(original, blockEntity));
       this.size++;
-      this.dirty = true;
+      this.markDirty();
       return true;
    }
 
@@ -97,7 +101,8 @@ public final class ChangeJournal {
       Long2ObjectOpenHashMap<Entry> m = this.chunks.remove(chunkKey);
       if (m != null) {
          this.size -= m.size();
-         this.dirty = true;
+         this.inFlight.put(chunkKey, m);
+         this.markDirty();
       }
 
       return m;
@@ -118,7 +123,7 @@ public final class ChangeJournal {
          }
       }
 
-      this.dirty = true;
+      this.markDirty();
    }
 
    /**
@@ -126,6 +131,7 @@ public final class ChangeJournal {
     * world has saved that chunk (a crash before that leaves the damaged chunk on disk).
     */
    public void settle(long chunkKey, Long2ObjectOpenHashMap<Entry> originals) {
+      this.finishTaken(chunkKey);
       Long2ObjectOpenHashMap<Entry> m = this.settling.get(chunkKey);
       if (m == null) {
          this.settling.put(chunkKey, new Long2ObjectOpenHashMap<>(originals));
@@ -136,7 +142,14 @@ public final class ChangeJournal {
       }
 
       this.settledAt.put(chunkKey, this.worldSaves);
-      this.dirty = true;
+      this.markDirty();
+   }
+
+   /** A recovery queue can settle into another journal; release its own taken entries then. */
+   void finishTaken(long chunkKey) {
+      if (this.inFlight.remove(chunkKey) != null) {
+         this.markDirty();
+      }
    }
 
    /**
@@ -152,7 +165,7 @@ public final class ChangeJournal {
             if (this.settledAt.get(key) < this.worldSaves) {
                it.remove();
                this.settledAt.remove(key);
-               this.dirty = true;
+               this.markDirty();
             }
          }
       }
@@ -186,7 +199,7 @@ public final class ChangeJournal {
          }
       }
 
-      r.dirty = false;
+      r.writtenRevision = r.revision;
       return r;
    }
 
@@ -218,17 +231,27 @@ public final class ChangeJournal {
    }
 
    public boolean dirty() {
-      return this.dirty;
+      return this.revision != this.writtenRevision;
    }
 
    public void markDirty() {
-      this.dirty = true;
+      this.revision++;
+   }
+
+   public long revision() {
+      return this.revision;
+   }
+
+   /** Called by the serial writer only after the atomic file replacement succeeds. */
+   public void written(long revision) {
+      this.writtenRevision = Math.max(this.writtenRevision, revision);
    }
 
    public void clear() {
       this.chunks.clear();
+      this.inFlight.clear();
       this.size = 0;
-      this.dirty = true;
+      this.markDirty();
    }
 
    /** Snapshot to NBT (main thread); writing it to disk can happen elsewhere. */
@@ -236,13 +259,23 @@ public final class ChangeJournal {
       CompoundTag root = new CompoundTag();
       root.putInt("format", FORMAT);
       root.putBoolean("restoring", this.restoring);
-      root.put("chunks", writeChunks(this.chunks));
+      // Merge just the taken chunks into the persisted main set. A newer record
+      // made after a position was restored wins, as in putBack/recovery.
+      var snapshotChunks = new Long2ObjectOpenHashMap<>(this.chunks);
+      for (var ce : this.inFlight.long2ObjectEntrySet()) {
+         var merged = new Long2ObjectOpenHashMap<>(ce.getValue());
+         var newer = this.chunks.get(ce.getLongKey());
+         if (newer != null) {
+            merged.putAll(newer);
+         }
+         snapshotChunks.put(ce.getLongKey(), merged);
+      }
+      root.put("chunks", writeChunks(snapshotChunks));
       if (!this.settling.isEmpty()) {
          root.put("settling", writeChunks(this.settling));
       }
 
-      root.putLong("size", this.size);
-      this.dirty = false;
+      root.putLong("size", snapshotChunks.values().stream().mapToLong(Long2ObjectOpenHashMap::size).sum());
       return root;
    }
 
@@ -322,7 +355,7 @@ public final class ChangeJournal {
          j.settledAt.put(key, 0);
       }
 
-      j.dirty = false;
+      j.writtenRevision = j.revision;
       return j;
    }
 

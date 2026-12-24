@@ -328,8 +328,8 @@ public final class CityManager {
          return;
       }
 
-      if (!sameBlock) {
-         // only real block replacements count as destruction for the danger heuristic
+      if (destructiveReplacement(old, next)) {
+         // Do not turn construction (air -> blocks) into an explosion.
          long ck = ChangeJournal.chunkKey(pos.getX() >> 4, pos.getZ() >> 4);
          double[] b = m.bursts.get(ck);
          if (b == null) {
@@ -361,6 +361,11 @@ public final class CityManager {
       }
 
       m.journal.record(pos.immutable(), old, be);
+   }
+
+   /** Use the same real-destruction predicate as the city aftermath. */
+   static boolean destructiveReplacement(BlockState old, BlockState next) {
+      return dev.baranhan.viltrumitecore.worldevent.aftermath.AftermathTracker.destroyed(old, next);
    }
 
    /** Properties that change by themselves (time of day, redstone, growth, leaf decay distance). */
@@ -473,11 +478,13 @@ public final class CityManager {
    void saveJournal(boolean sync) {
       this.lastSave = this.now();
       this.saveRequestedAt = -1;
+      long revision = this.journal.revision();
       CompoundTag snap = this.journal.save();
       Path file = this.folder.resolve(ChangeJournal.FILE);
       Runnable w = () -> {
          try {
             ChangeJournal.write(snap, file);
+            this.journal.written(revision);
          } catch (IOException e) {
             LOG.error("City journal save failed: {}", e.toString());
          }

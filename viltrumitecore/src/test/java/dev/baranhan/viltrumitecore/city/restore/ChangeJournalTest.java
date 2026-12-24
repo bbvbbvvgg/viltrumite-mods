@@ -117,4 +117,67 @@ class ChangeJournalTest {
       assertEquals(2, j.size(), "no duplicate per position");
       assertEquals(Blocks.GOLD_BLOCK.defaultBlockState(), j.take(key(a)).get(a.asLong()).state());
    }
+
+   @Test
+   void snapshotKeepsTakenChunkAcrossRestoreBudget(@TempDir Path dir) throws Exception {
+      ChangeJournal j = new ChangeJournal();
+      j.restoring = true;
+      BlockPos last = new BlockPos(15, 70, 15);
+      for (int i = 0; i < 7000; i++) {
+         j.record(new BlockPos(i & 15, 40 + (i >> 8), (i >> 4) & 15), Blocks.STONE.defaultBlockState(), null);
+      }
+      j.record(last, Blocks.GOLD_BLOCK.defaultBlockState(), null);
+      int size = (int)j.size();
+      var taken = j.take(key(last));
+      assertTrue(j.isEmpty());
+      var path = dir.resolve(ChangeJournal.FILE);
+      ChangeJournal.write(j.save(), path);
+      ChangeJournal restarted = ChangeJournal.read(path, BuiltInRegistries.BLOCK.asLookup());
+      assertEquals(size, restarted.size());
+      assertTrue(restarted.restoring);
+      assertEquals(Blocks.GOLD_BLOCK.defaultBlockState(), restarted.take(key(last)).get(last.asLong()).state());
+      j.settle(key(last), taken);
+      assertTrue(j.isEmpty());
+      assertEquals(size, j.settlingSize());
+   }
+
+   @Test
+   void failedWriteAndStaleAcknowledgementKeepDirty(@TempDir Path dir) throws Exception {
+      ChangeJournal j = new ChangeJournal();
+      BlockPos a = new BlockPos(0, 64, 0);
+      j.record(a, Blocks.STONE.defaultBlockState(), null);
+      long rev = j.revision();
+      CompoundTag snapshot = j.save();
+      Path parent = dir.resolve("not-directory");
+      Files.writeString(parent, "fixture");
+      org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+         () -> ChangeJournal.write(snapshot, parent.resolve(ChangeJournal.FILE)));
+      assertTrue(j.dirty());
+      j.record(a.above(), Blocks.GLASS.defaultBlockState(), null);
+      j.written(rev);
+      assertTrue(j.dirty(), "a successful older snapshot does not acknowledge the new edit");
+      rev = j.revision();
+      ChangeJournal.write(j.save(), dir.resolve(ChangeJournal.FILE));
+      j.written(rev);
+      assertFalse(j.dirty());
+   }
+
+   @Test
+   void buildingIsNotADestructiveBurst() throws Exception {
+      var method = dev.baranhan.viltrumitecore.city.CityManager.class.getDeclaredMethod("destructiveReplacement",
+         net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.block.state.BlockState.class);
+      method.setAccessible(true);
+      var air = Blocks.AIR.defaultBlockState(); var stone = Blocks.STONE.defaultBlockState();
+      assertFalse((Boolean) method.invoke(null, air, stone));
+      assertFalse((Boolean) method.invoke(null, stone, Blocks.BRICKS.defaultBlockState()));
+      assertTrue((Boolean) method.invoke(null, stone, air));
+   }
+
+   @Test
+   void nearbyDebrisButNotAnotherFloorIsCleared() {
+      var changed = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+      changed.add(new BlockPos(4, 220, 4).asLong());
+      assertTrue(RestoreQueue.nearChanged(new BlockPos(4, 219, 4), changed));
+      assertFalse(RestoreQueue.nearChanged(new BlockPos(12, 180, 4), changed));
+   }
 }
